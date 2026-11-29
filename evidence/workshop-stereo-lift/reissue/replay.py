@@ -2,9 +2,10 @@
 import csv
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
-base = Path(__file__).resolve().parent
+base = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent
 runner = base.parents[1] / 'workshop-joints-20261127/lift-duration/replay.mjs'
 with (base / 'sdk.csv').open() as source, TemporaryDirectory() as tmp:
     path = Path(tmp)

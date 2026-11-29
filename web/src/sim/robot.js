@@ -1267,6 +1267,12 @@ export class VectorSim {
     assert(Number.isFinite(heightMm), "bad lift height");
     if (!this.hasControl || this._action !== null) return this._refuse();
     const v = this.v;
+    assert(Number.isFinite(durationS) && durationS >= 0, "bad lift duration");
+    // MoveLiftToHeightAction checks the settled height before issuing a motor command.
+    const requestedMm = clamp(heightMm, v.lift_height_min_mm, v.lift_height_max_mm);
+    if (this._liftInPos && Math.abs(requestedMm - this.state.lift_height_mm) < 5) {
+      return this._newServoAction("lift", this.liftAngleRad(), v.lift_angle_tol_deg * DEG, 0, v.lift_speed_default_radps);
+    }
     this._startLift(heightMm, speedRadps, durationS);
     const target = this._liftTarget;
     const span = Math.abs(target - this.data.qpos[this._q.lift]);
