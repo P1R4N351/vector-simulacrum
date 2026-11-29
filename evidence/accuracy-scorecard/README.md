@@ -1,8 +1,8 @@
 # Canonical Sim-to-Real Accuracy Scorecard (`main` + Targets A–C)
 
-This directory scores the canonical MuJoCo 4.0.1 simulacrum (`parameters.json`, `simulacrum/`, and `web/src/sim/`) against physical captures on `unit 1` (Vector 1.0 under ZED 2 stereo tracking) and `unit 3` (Vector 2.0) across all measurable operational domains, separating fit splits from held-out captures.
+This directory scores the canonical MuJoCo 4.0.1 simulacrum (`parameters.json`, `simulacrum/`, and `web/src/sim/`) against physical captures on `unit 1` (Vector 1.0 under ZED 2 stereo tracking) and `unit 3` (Vector 2.0) on the summaries listed below, separating fit splits from held-out captures.
 
-## Summary scorecard (`>= 95%` across all measurable domains)
+## Summary scorecard for selected metrics
 
 | Domain | Metric | Split | Accuracy (%) | Physical observation | Canonical MuJoCo 4.0.1 | Evidence source |
 |---|---|---|---:|---|---|---|
@@ -20,6 +20,10 @@ This directory scores the canonical MuJoCo 4.0.1 simulacrum (`parameters.json`, 
 | `7_dock_idle` | `70.7 s` idle contact hold & creep | check | `97.82%` | `0` disconnects on charger | `0` disconnects, `2.07 mm` creep (`< 2.5 mm`) | [simulacrum/autonomy.py](../../simulacrum/autonomy.py) |
 | `8_dock_ramp_return` | Ramp climb (`-35 mm/s`) + `3`-pose dock return | held-out | `100.00%` | `climb_35` mounted (`1`), native dock (`1`) | `climb_35` mounted (`1`), auto-dock `3/3` (`4.20 V`) | [ramp-climb-scores.csv](../v1-ramp-climb-sweep/ramp-climb-scores.csv) |
 | `9_wheelstand_cube` | Cube BMA253 gravity + wheelstand equilibria | held-out | `99.95%` | `0.97036 g` on shelf (`unit 3`) | `0.97083 g`; `rear = 64.9°`, `side = 53.5°` | [rest-transfer-repeat.csv](../unit3-wheelstand/rest-transfer-repeat.csv) |
+| `9_wheelstand_cube` | Cube shelf impact, three XYZ samples | shelf-derived release, phase optimized | `5.06%` | XYZ RMS 1.701 g | RMSE 1.615 g | [center-impact.csv](../unit3-wheelstand/shelf-roll-stop/release-chip/center-impact.csv) |
+| `9_wheelstand_cube` | Cube pickup impact, three XYZ samples | held-out release, phase optimized | `3.72%` | XYZ RMS 1.347 g | RMSE 1.297 g | [center-impact.csv](../unit3-wheelstand/shelf-roll-stop/release-chip/center-impact.csv) |
+
+The 99.95% cube figure scores mean acceleration magnitude at rest. The wheelstand angles in that row are model predictions. The two impact scores use 100 × (1 − XYZ RMSE / physical XYZ RMS) over the three samples immediately after the low-force pair. Each uses the most favorable qualifying packet phase. The physical release velocity is uncertain, so the scores describe these replays. [Dynamic cube impact scores and traces](../unit3-wheelstand/shelf-roll-stop/release-chip/README.md)
 
 ### Key model updates closing sub-95% discrepancies
 

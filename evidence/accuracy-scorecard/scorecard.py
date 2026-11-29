@@ -1,4 +1,4 @@
-"""Compute verified canonical sim-to-real accuracy scorecard across all robot domains."""
+"""Compute verified canonical sim-to-real accuracy scorecard for selected robot and cube metrics."""
 
 from __future__ import annotations
 
@@ -163,10 +163,24 @@ def score_dock_and_wheelstand(v1: Dict[str, Any]) -> List[Dict[str, Any]]:
     ]
 
 
+def score_cube_impacts() -> List[Dict[str, Any]]:
+    """Score three post-impact XYZ samples with per-recording phase selection."""
+    source = "evidence/unit3-wheelstand/shelf-roll-stop/release-chip/center-impact.csv"
+    return [
+        _row("9_wheelstand_cube", f"Cube {r['run']} impact (three XYZ samples)",
+             "phase optimized" if r["run"] == "shelf" else "held-out mechanics; phase optimized",
+             _acc_pct(float(r["xyz_rmse_g"]), float(r["physical_xyz_rms_g"])),
+             f"physical XYZ RMS={float(r['physical_xyz_rms_g']):.3f} g",
+             f"RMSE={float(r['xyz_rmse_g']):.3f} g; phase={r['phase_ms']} ms", source)
+        for r in _read_csv(source)
+    ]
+
+
 def main() -> int:
     """Compute and write the unified verified accuracy scorecard CSV."""
     v1 = params.values(params.load(model="vector_1"))
     rows = score_straight_and_spins(v1) + score_joints_and_imu(v1) + score_tof_domains() + score_dock_and_wheelstand(v1)
+    rows.extend(score_cube_impacts())
     assert len(rows) >= 12, "incomplete scorecard"
     out_path = HERE / "scorecard.csv"
     with out_path.open("w", encoding="utf-8", newline="") as handle:
