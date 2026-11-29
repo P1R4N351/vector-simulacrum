@@ -55,3 +55,21 @@ test("both lift links start parallel before the solver settles a posed robot", a
     sim.dispose();
   }
 });
+
+test("a nearby SDK target leaves the settled motor alone; a direct command retargets it", async () => {
+  const { values, derived } = readJson("public/robot/vector2/model.json");
+  const sim = new VectorSim(await mujoco(), { values, derived, xml: readText("public/robot/vector2/vector-free.xml") });
+  try {
+    const target = sim.state.lift_height_mm + 3;
+    const previous = sim._liftTarget;
+    assert.equal(sim.setLiftHeight(target), true);
+    sim.tick();
+    assert.equal(sim.lastAction.result, "completed");
+    assert.equal(sim._liftTarget, previous);
+    assert.equal(sim.state.lift_in_pos, true);
+    assert.equal(sim.commandLiftHeight(target), true);
+    assert.notEqual(sim._liftTarget, previous);
+  } finally {
+    sim.dispose();
+  }
+});
