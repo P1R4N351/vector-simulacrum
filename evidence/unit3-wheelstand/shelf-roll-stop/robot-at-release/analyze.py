@@ -63,3 +63,17 @@ with (here/"scores.csv").open("w") as f:
     w=csv.writer(f,lineterminator="\n")
     w.writerow(("run","speed_source","phase_ms","impact_rmse_g"))
     w.writerows(results)
+
+with (here/"receipt-gaps.csv").open("w") as f:
+    w=csv.writer(f,lineterminator="\n")
+    w.writerow(("run","packets","median_spacing_ms","gap_before_preceding_packet_ms",
+                "gap_to_low_pair_ms","gap_to_next_packet_ms","preceding_last_slot_g"))
+    for run,(folder,t0) in captures.items():
+        with gzip.open(here/folder/"cube.csv.gz","rt") as src: cube=list(csv.DictReader(src))
+        assert all(int(r["slot"])==i%3 for i,r in enumerate(cube))
+        ts=np.array([float(r["sec"]) for r in cube[::3]])
+        i=np.flatnonzero(ts==t0).item()
+        gaps=np.diff(ts)*1000
+        last=cube[3*i-1]
+        last_norm=np.linalg.norm([int(last[k])/8192 for k in "xyz"])
+        w.writerow([run,len(ts),np.median(gaps),*gaps[i-2:i+1],last_norm])
