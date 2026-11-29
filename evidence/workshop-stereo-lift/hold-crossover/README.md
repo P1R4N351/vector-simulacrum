@@ -18,3 +18,5 @@ The pre-existing stereo tracker corroborated six of the twelve encoder rebounds 
 [Robot-only stereo video](lift.mp4) · [Camera frame times](camera.csv) · [SDK states and commands](sdk.csv) · [All 16 optical traces](recovery.png) · [Per-trial outcomes](summary.csv) · [Optical measurements](motion.csv)
 
 Run analyze.py followed by groups.py in this directory. The full-resolution recording is retained on the ZED host under ~/vector-zed-nov27/hold-n29/lift.
+
+The [driver timestamp reanalysis](clock.md) resolves the trial 16 direction disagreement described above and also corroborates trial 9.
