@@ -46,6 +46,10 @@ const azimuthDeg = Number(process.env.VECTOR_RELEASE_AZIMUTH_DEG ?? 0);
 if (!Number.isFinite(azimuthDeg) || (azimuthDeg !== 0 && !packetOutput)) {
   throw new Error("a rotated release requires a finite angle and a packet output file");
 }
+const verticalMmps = Number(process.env.VECTOR_RELEASE_VERTICAL_MMPS ?? 0);
+if (!Number.isFinite(verticalMmps) || (verticalMmps !== 0 && !packetOutput)) {
+  throw new Error("vertical release speed requires a finite value and a packet output file");
+}
 const azimuth = azimuthDeg * Math.PI / 180;
 const firmwarePath = process.env.VECTOR_CUBE_FIRMWARE;
 if (firmwarePath) {
@@ -95,6 +99,7 @@ try {
     sim.data.qvel.fill(0,dof,dof+6);
     sim.data.qvel[dof]=velocity/1000*Math.cos(azimuth);
     sim.data.qvel[dof+1]=velocity/1000*Math.sin(azimuth);
+    sim.data.qvel[dof+2]=verticalMmps/1000;
     sim.data.qvel[dof+3]=wx;
     sim.data.qvel[dof+4]=wy;
     mj.mj_forward(sim.model,sim.data);
