@@ -5,8 +5,19 @@ import {mujoco,readJson,readText} from "../../../web/test/helpers.js";
 // Optional diagnostic variant writes to a separate output folder.
 const [source="./", readyFile, friction, destination, derivative, powerMode, staticFriction] = process.argv.slice(2);
 const evidence = new URL(source, import.meta.url);
-const output = destination ? new URL(destination,import.meta.url) : evidence;
+const diagnosticDestination = destination || process.env.VECTOR_REPLAY_OUTPUT;
+const output = diagnosticDestination ? new URL(diagnosticDestination, import.meta.url) : evidence;
 let xml = readText("public/robot/vector-contact42-free-dock.xml");
+const armature = process.env.VECTOR_LIFT_ARMATURE_KGM2;
+if (armature !== undefined) {
+  const inertia = Number(armature);
+  if (!diagnosticDestination || output.href === evidence.href || !Number.isFinite(inertia) || inertia < 0) {
+    throw Error("Lift inertia diagnostic requires nonnegative kg m^2 and separate output");
+  }
+  const hinge = /(<joint name="lift_joint"[^>]* armature=")[^"]+(")/g;
+  if ([...xml.matchAll(hinge)].length !== 1) throw Error("Expected one lift hinge with armature");
+  xml = xml.replace(hinge, (_, prefix, suffix) => prefix + inertia + suffix);
+}
 if (friction !== undefined) {
   const torque=Number(friction);
   if(!destination || output.href===evidence.href || !Number.isFinite(torque) || torque<0) throw Error("Specify friction and separate destination");
