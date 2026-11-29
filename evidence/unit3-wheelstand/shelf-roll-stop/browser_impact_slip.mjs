@@ -62,6 +62,9 @@ if (firmwarePath) {
   sim.attachFirmware({cubeBytes});
 }
 const packets = [["velocity_mmps","gap_mm","phase_ms","step_after_release","packet_ms","taps","slot","x","y","z"]];
+const poseOutput = process.env.VECTOR_RELEASE_POSE_CSV;
+if (poseOutput && !rotationSweep) throw new Error("pose export requires rotation sweep");
+const poses = [["omega_x_radps","omega_y_radps","time_ms","x_m","y_m","z_m","qw","qx","qy","qz"]];
 const joint = mj.mj_name2id(sim.model,mj.mjtObj.mjOBJ_JOINT.value,"cube_root");
 const q = sim.model.jnt_qposadr[joint], dof = sim.model.jnt_dofadr[joint];
 const rows = [["velocity_mmps","gap_mm","phase_ms","low_pairs","nearest_peak_x_g","xyz_rmse_g"]];
@@ -103,12 +106,17 @@ try {
     sim.data.qvel[dof+3]=wx;
     sim.data.qvel[dof+4]=wy;
     mj.mj_forward(sim.model,sim.data);
+    const recordPose = step => {
+      if (poseOutput && phase === 0) poses.push([wx,wy,step*5,...sim.data.qpos.slice(q,q+7)]);
+    };
+    recordPose(0);
     const initialXY = sim.data.qpos.slice(q,q+2);
     const initialCorners=bottomCorners();
     const slots=[];
     let previous=sim.cubeSensor.packet;
     for(let i=0;i<40;i++){
       sim.tick(1);
+      recordPose(i+1);
       const p=sim.cubeSensor.packet;
       if(p && p!==previous) {
         if (packetOutput) {
@@ -134,8 +142,15 @@ try {
     }
     travel.push([velocity,gap,phase,Number(candidates.length>0),dx,dy,Math.hypot(dx,dy),...(rotationSweep ? [wx,wy] : [])]);
     rows.push([velocity,gap,phase,candidates.length,candidates[0]?.[1]??"",candidates[0]?.[0]??""]);
+    if (poseOutput && phase === 0) {
+      for (let step=41;step<=100;step++) {
+        sim.tick(1);
+        recordPose(step);
+      }
+    }
   }
 } finally { sim.dispose(); }
+if (poseOutput) writeFileSync(poseOutput, poses.map(r=>r.join(",")).join("\n")+"\n");
 if (packetOutput) writeFileSync(packetOutput, packets.map(row=>row.join(",")).join("\n")+"\n");
 else writeFileSync(file(pickup ? "browser-impact-slip-pickup.csv" : "browser-impact-slip.csv"),rows.map(r=>r.join(",")).join("\n")+"\n");
 
