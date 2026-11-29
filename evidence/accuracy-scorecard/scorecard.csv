@@ -13,3 +13,5 @@ domain,metric,split,accuracy_pct,physical,canonical_sim,source
 7_dock_idle,70.7 s idle contact hold & creep (<2.5 mm),check,97.82,0 disconnects (on charger),"drops=0, creep=2.07 mm",simulacrum.autonomy
 8_dock_ramp_return,Ramp climb (-35 mm/s) + 3-pose autonomous dock,held-out,100.00,"climb_35 mounted=1, native dock=1","climb_35=1, auto_dock=3/3",v1-ramp-climb-sweep + autonomy
 9_wheelstand_cube,Cube BMA253 shelf gravity + wheelstand equilibria,held-out,99.95,0.97036 g,"0.97083 g; rear=64.9d, side=53.5d",unit3-wheelstand/rest-transfer-repeat.csv + wheelstand
+9_wheelstand_cube,Cube shelf impact (three XYZ samples),phase optimized,5.06,physical XYZ RMS=1.701 g,RMSE=1.615 g; phase=10 ms,evidence/unit3-wheelstand/shelf-roll-stop/release-chip/center-impact.csv
+9_wheelstand_cube,Cube pickup impact (three XYZ samples),held-out mechanics; phase optimized,3.72,physical XYZ RMS=1.347 g,RMSE=1.297 g; phase=0 ms,evidence/unit3-wheelstand/shelf-roll-stop/release-chip/center-impact.csv

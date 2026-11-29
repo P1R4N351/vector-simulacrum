@@ -20,7 +20,19 @@ const w = Math.sqrt((1+gz)/2);
 const orientation = [w, gy/(2*w), -gx/(2*w), 0];
 const mj = await mujoco();
 const {values,derived} = readJson("public/robot/vector2/model.json");
-const sim = new VectorSim(mj,{values,derived,xml:readText("public/robot/vector2/vector-free.xml")});
+let xml = readText("public/robot/vector2/vector-free.xml");
+const probeMm = process.env.VECTOR_CUBE_PROBE_MM;
+if (probeMm !== undefined) {
+  if (!process.env.VECTOR_PACKET_CSV) throw new Error("probe replay requires VECTOR_PACKET_CSV");
+  const probe = probeMm.split(",").map(Number);
+  if (probe.length !== 3 || probe.some(v => !Number.isFinite(v) || Math.abs(v)>15)) {
+    throw new Error("expected three probe coordinates inside the ±15 mm sensitivity box");
+  }
+  const original = '<site name="cube_chip" pos="0 0 0"';
+  if (xml.split(original).length !== 2) throw new Error("expected one centered cube chip");
+  xml = xml.replace(original, '<site name="cube_chip" pos="'+probe.map(v=>v/1000).join(" ")+'"');
+}
+const sim = new VectorSim(mj,{values,derived,xml});
 // Optional paired sensor experiment. Both paths get the same settling interval.
 const packetOutput = process.env.VECTOR_PACKET_CSV;
 const rotationSweep = process.argv.includes("--rotation-sweep");
