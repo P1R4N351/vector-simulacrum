@@ -1,0 +1,5 @@
+run,pre_window_end_s,stationary_before,robot_rows_before,packets_before,counter_changes_before,peak_within_packet_step_mg,packets_during,counter_changes_during,z_hold_changes_during,last_observed_s_capped
+W4,0,False,34,53,0,25.30597367158191,136,2,1,4.7110710000000005
+W8,0,False,34,54,0,159.30320768317696,129,3,2,4.690018000000002
+W11,0,False,33,58,0,26.51596480934661,164,0,0,6
+W12,0,False,33,53,0,19.414936867256877,155,3,2,5.533832
