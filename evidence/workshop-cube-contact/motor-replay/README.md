@@ -139,3 +139,35 @@ The last-sighting replay reproduced two of four observed carries and produced a 
 ![Free-cube height across five physical pickup attempts](shelf-holdout.png)
 
 Run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/shelf_holdout.py` to reproduce the comparisons.
+
+## Does starting in motion explain the shelf pickup errors?
+
+At the last visible marker before the lift, the recorded mean tread speeds ranged from 33 to 57 mm/s across attempts on the same unit. We compared two initializations per attempt. One keeps the simulated robot at rest; the other drives its motors through the preceding second of measured wheel speeds, lift heights and head angles. Both settle the face-leveled cube separately on the table, then place it at the last observed horizontal position and orientation relative to the chassis, retaining the existing simulated chassis and motor states. Subsequent motor targets and scoring windows are identical. The cube begins stationary, so the experiment cannot recover any velocity or preload it acquired from earlier contact.
+
+| Physical attempt | Stationary initialization | Moving initialization |
+| --- | --- | --- |
+| Baseline carry | Carry | Miss |
+| Short-pulse carry | Miss | Carry |
+| Improper carry | Miss | Miss |
+| Right-first carry | Miss | Miss |
+| Cube left on shelf | Simulated carry | Simulated carry |
+
+Mean absolute error in the initial mean tread speed fell from 50.4 to 5.0 mm/s. Both initializations reproduced one of the four physical carries and predicted a carry on the filmed miss. The short-pulse replay kept the cube center above 71.7 mm when started moving, while the baseline replay left it at 22.6 mm. Reconstructing the incoming wheel motion changes individual outcomes but does not resolve the grip discrepancy. These simulations use nominal contact geometry for a physical printed fork. The score is sustained vertical support; a matching score does not establish matching fork seating.
+
+![Paired pickup outcomes with stationary and moving motor initializations](shelf-warm.png)
+
+### Cube placement at the start of replay
+
+The last optical pose placed the cube inside the nominal robot contact geometry on four attempts. Initial maximum penetration was 2.11 mm for baseline, 0.00 mm for short pulse, 3.71 mm for improper grip, 1.94 mm for right-first and 4.04 mm for the filmed miss. Maximum penetration is the depth along a contact normal. It can differ from the forward distance needed to clear all contacts.
+
+The third trace in each panel reuses the moving initialization and advances the cube along the robot’s forward axis in 0.1 mm increments until all initial robot–cube penetrations clear. Cube yaw, height, incoming chassis motion and subsequent commands are held fixed. This measures sensitivity to one placement assumption. The physical fork and cube could already have been loaded against one another at the last sighting.
+
+| Filmed attempt | Forward shift to clear overlap | Simulated result after shift |
+| --- | ---: | --- |
+| Baseline carry | 2.8 mm | Sustained carry |
+| Short-pulse carry | 0.0 mm | Sustained carry |
+| Improper carry | 9.8 mm | Raised to 68.1 mm, then lost support during scoring |
+| Right-first carry | 3.4 mm | Cube stayed on the shelf |
+| Filmed miss | 13.8 mm | Cube stayed on the shelf |
+
+Clearing penetration changed agreement from 1/5 to 3/5 with the robot moving. The two changes were recovery of the baseline carry and rejection of the filmed miss. The 13.8 mm shift is substantial relative to the cube. An independent estimate of position before fork contact would distinguish marker registration error from a discrepancy in the nominal fork or its contact geometry. These five labels motivated the diagnostic and cannot independently validate a new placement rule.
