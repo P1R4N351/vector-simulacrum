@@ -20,12 +20,31 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument("fixture")
 parser.add_argument("--step-ms",type=float,choices=(0.5,1.),default=1.)
 parser.add_argument("--loads",action="store_true",help="Record post-release contact impulses")
+parser.add_argument("--cube",choices=("fixture","shape","current"),default="fixture",
+                    help="Use archived cube, current box geometry only, or current geometry, materials and inertia")
 args=parser.parse_args()
 if args.loads:
     from seat_load import SeatLoad
 load_rows=[]
 tree=ET.parse(args.fixture)
 require_printed_fork(tree)
+if args.cube != "fixture":
+    current=ET.parse(repo/"web/public/robot/vector2/vector-free.xml").find(".//body[@name='cube']")
+    cube_body=tree.find(".//body[@name='cube']")
+    old_material={}
+    for geom in cube_body.findall("geom"):
+        old_material["rubber" in geom.get("name")]=geom
+        cube_body.remove(geom)
+    for geom in current.findall("geom"):
+        old=old_material["rubber" in geom.get("name")]
+        if args.cube=="shape":
+            shape={k:geom.get(k) for k in ("name","type","pos","size")}
+            geom.attrib=dict(old.attrib,**shape)
+        for mask in ("contype","conaffinity"):
+            geom.set(mask,old.get(mask))
+        cube_body.append(geom)
+    if args.cube=="current":
+        cube_body.find("inertial").attrib=current.find("inertial").attrib.copy()
 add_links(tree,repo)
 m=mj.MjModel.from_xml_string(ET.tostring(tree.getroot(),encoding="unicode"))
 m.opt.timestep=args.step_ms/1000
@@ -113,6 +132,8 @@ for side,yaw,dx,dz in itertools.product((-1,1),range(0,360,45),(-6,0,6),(-6,0,6,
         load_rows.append([side,yaw,dx,dz,release_error,*values,balance])
     rows.append([side,yaw,dx,dz,1000*q_release[1],release_error,first_tool,arrival,error350])
 suffix=f"{args.step_ms:g}ms"
+if args.cube!="fixture":
+    suffix=f"{args.cube}-{suffix}"
 with (here/f"lateral-{suffix}.csv").open("w") as f:
     w=csv.writer(f,lineterminator="\n")
     w.writerow("side yaw_deg forward_mm vertical_mm release_y_mm release_gravity_error_deg first_contact_body first_floor_s gravity_error_at_350ms_deg".split())
