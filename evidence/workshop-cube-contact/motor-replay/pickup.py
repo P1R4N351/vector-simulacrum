@@ -8,6 +8,7 @@ import mujoco
 import numpy as np
 
 from encoder_replay import EncoderReplay
+from range_residual import components as body_coordinates, save_breakdown
 from simulacrum import mjcf, params
 from simulacrum.robot import CONTROL_OVERRIDE
 
@@ -211,13 +212,6 @@ def summarize_offsets(traj):
     return [raised[7], raised[8], held[:, 6].min(), *held[:, 9:11].mean(axis=0)]
 
 
-def body_coordinates(delta, yaw):
-    x, y = delta.T
-    return np.column_stack(
-        (x * np.cos(yaw) + y * np.sin(yaw), y * np.cos(yaw) - x * np.sin(yaw))
-    )
-
-
 # The first observation initializes the cube. All other sightings are reserved
 # for comparison. Interpolate odometry and simulated pose at the same clock.
 sightings = before[1:]
@@ -263,6 +257,8 @@ with (out / "pickup-offsets.csv").open("w") as f:
     for i, forward in enumerate(offsets):
         for j, left in enumerate(offsets):
             traj = replay(before[0], forward, left)
+            if forward == left == 0:
+                save_breakdown(out, traj, state, sightings, begin)
             result = summarize_offsets(traj)
             for delay in (0.0, 0.05, 0.10):
                 obs, pred, indices = relative_vectors(traj, delay)

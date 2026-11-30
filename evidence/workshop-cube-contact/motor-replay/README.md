@@ -82,3 +82,17 @@ The first seven scoring observations select a start position on the existing 25-
 Repeating the timestamp comparison with assumed 50 and 100 ms image delays also selects the unshifted start. At 100 ms the earliest scoring observation precedes the first replay sample and is excluded. The later scores differ by under 0.1 mm between starts at all three assumed delays, and the ranking reverses at 100 ms. These timing offsets are sensitivity checks, not measured latencies. A fixed lateral adjustment lacks support from the pre-contact sightings. The later unobserved alignment and contact remain unresolved.
 
 ![Body-frame cube estimates at the physical observation times](pickup-marker-fit.png)
+
+## What contributes to the final visible forward error?
+
+For the unshifted replay, decompose the predicted minus observed body-frame cube vector at each sighting. First express the difference of robot positions (observed minus simulated) and of cube positions (simulated minus observed) using the measured chassis heading. Then add the change from projecting the simulated relative vector at the simulated heading. The script verifies that these three signed terms sum to the observed residual on both axes at every sample.
+
+| Assumed image delay | Chassis term | Cube world-pose term | Heading term | Total forward error |
+| --- | ---: | ---: | ---: | ---: |
+| 0 ms | +15.03 mm | −8.41 mm | +0.01 mm | +6.63 mm |
+| 50 ms | +11.88 mm | −8.39 mm | −0.00 mm | +3.49 mm |
+| 100 ms | +12.81 mm | −8.37 mm | −0.01 mm | +4.43 mm |
+
+Values are for the final visible pre-pickup marker. Forward denotes the signed chassis axis. The chassis term dominates at every tested delay at that sighting. Heading has a larger effect laterally (+2.84 mm at zero delay). During the 2.87 seconds between the first and last sightings the SDK world-frame cube center itself shifts 7.65 mm horizontally. No second landmark was recorded in that window. The cube position and robot odometry share an estimated world frame, so the signed terms are an accounting identity and cannot independently establish physical cube sliding, camera bias or chassis slip.
+
+![Signed chassis, cube and heading contributions through marker loss](range-residual.png)
