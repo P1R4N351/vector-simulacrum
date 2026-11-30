@@ -21,7 +21,9 @@ def robot_cube_overlap_mm(sim):
     return overlap
 
 
-def simulate(marker, t, data, until, flat=False, history=None, observer=None):
+def simulate(
+    marker, t, data, until, flat=False, history=None, observer=None, lift_lead_s=0.0
+):
     start = marker["t"]
     p = marker["data"]["pose"]
 
@@ -72,6 +74,8 @@ def simulate(marker, t, data, until, flat=False, history=None, observer=None):
         for tick in range(round(1.0 / sim.dt)):
             if history in ("moving", "moving, cleared"):
                 _, _, _, _, lh, ha, l, r = sample(pre + tick * sim.dt)
+                if lift_lead_s:
+                    lh = np.interp(pre + tick * sim.dt + lift_lead_s, t, data[:, 4])
                 sim.command = l, r, ha, mjcf.lift_angle_of_height(v, lh)
             sim.step()
         theta = sim._yaw() - yaw
@@ -109,6 +113,8 @@ def simulate(marker, t, data, until, flat=False, history=None, observer=None):
     for tick in range(int((until - start) / sim.dt)):
         at = start + tick * sim.dt
         _, _, _, _, h, head, l, r = sample(at)
+        if lift_lead_s:
+            h = np.interp(at + lift_lead_s, t, data[:, 4])
         sim.command = l, r, head, mjcf.lift_angle_of_height(v, h)
         s = sim.step()
         if observer is not None:

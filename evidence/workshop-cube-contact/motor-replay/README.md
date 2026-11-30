@@ -214,3 +214,23 @@ As a transfer check, we froze the first-sighting rule and tested the other three
 [Printed-fork motion against video](shelf-printed-approach.png) · [Nominal contact pairs](shelf-loads.csv) · [Printed contact pairs](shelf-printed-loads.csv) · [Printed transfer scores](shelf-printed-first-transfer.csv)
 
 To reproduce, build the registered fixture using the instructions in [the printed fork comparison](../../unit3-printed-fork-contact/README.md), then run the approach script with `--printed-fixture /path/to/fixture.xml`. The printed fork exporter now disables the stock hook slices and uprights when replacing the fork. Earlier three-box fixtures contain no hook slices; full-body scenes can contain both. The motor replay uses the fixture’s meshes and the complete robot’s contact settings.
+
+### Does wrist timing explain the missed lifts?
+
+We replayed all five first-sighting starts twice for each fork. The original run drove the lift with the recorded encoder height as its target. From the baseline carry alone we measured the simulated delay in crossing 50, 60 and 70 mm on the final raise and took the median (14 ms for each geometry). The second run advanced only the lift target by this interval. The other four attempts used the frozen lead, their original wheel and head targets, and their original cube placement.
+
+| Filmed attempt | Printed-fork lift RMSE before → after (mm) | Highest simulated cube center during raise, original → advanced (mm) |
+| --- | ---: | ---: |
+| Baseline carry (calibration) | 3.09 → 2.20 | 22.88 → 22.92 |
+| Cube left on shelf | 4.24 → 3.52 | 23.59 → 23.55 |
+| Short-pulse carry | 2.14 → 1.45 | 22.85 → 23.24 |
+| Improper carry | 2.57 → 2.09 | 26.49 → 26.49 |
+| Right-first carry | 3.46 → 2.59 | 23.19 → 23.34 |
+
+A resting cube center is about 22.65 mm high here. With the printed fork, the four filmed carries all failed during initial elevation: even the largest rise was under 4 mm. With nominal stock hooks the improper-grip replay reached 76.8 mm during the stroke and subsequently dropped the cube. The same failed carry score therefore covers different contact failures. The 14 ms advance improved encoder tracking on all four held-out attempts for both geometries. It changed zero carry decisions.
+
+The traces use the SDK's reported lift height. RMSE is evaluated at physical sample times from 0.4 s before through 0.7 s after the recorded 60 mm crossing (18 readings per trial). Crossing times are linearly interpolated between readings. A 14 ms lead is an offline control for lag introduced by replaying measured outputs through a servo; these data do not independently identify firmware command latency. Physical cube heights were not measured. The physical comparison is the filmed carry outcome.
+
+![Recorded and simulated wrist heights with free-cube height on the printed fork](shelf-printed-stroke.png)
+
+[Nominal fork comparison](shelf-stroke.png) · [Printed-fork measurements](shelf-printed-stroke.csv) · [Nominal-fork measurements](shelf-stroke.csv). Add `--stroke-test` to either approach replay command to reproduce.
