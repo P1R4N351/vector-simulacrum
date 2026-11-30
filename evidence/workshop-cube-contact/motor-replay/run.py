@@ -9,7 +9,8 @@ import mujoco
 import numpy as np
 
 from simulacrum import mjcf, params
-from simulacrum.robot import CONTROL_OVERRIDE, VectorSim
+from simulacrum.robot import CONTROL_OVERRIDE
+from encoder_replay import EncoderReplay
 
 out = Path(__file__).resolve().parent
 trace, scene = map(Path, sys.argv[1:])
@@ -42,17 +43,6 @@ def rotation(q, ref):
             np.clip(abs(q @ ref) / np.linalg.norm(q) / np.linalg.norm(ref), 0, 1)
         )
     )
-
-
-class EncoderReplay(VectorSim):
-    # Recorded outputs are proxy targets. Bypass command transport and trajectory
-    # generation only. _write_controls still applies the stock motor physics.
-    command = None
-
-    def _delayed_command(self):
-        if self.command is None:
-            return super()._delayed_command()
-        return self.command
 
 
 def simulate(with_cube, forward_mm=0, left_mm=0, wheel_advance_s=0):

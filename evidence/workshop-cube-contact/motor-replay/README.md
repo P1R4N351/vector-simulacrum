@@ -44,3 +44,21 @@ An offline input advance restores most of the missing approach speed. On the unl
 The retreat check covers 3.15–5.05 s of the same physical roll. The advanced replay moves 22.4 mm along world Y during the first 0.65 s of retreat, versus 16.1 mm measured. During braking and settling (4.50–5.05 s) it moves only 2.8 mm versus 14.8 mm measured. At 4.50 s its chassis is already 12.7 mm ahead of the physical odometry **with the cube removed**. Adding the cube increases that discrepancy by another 6.1 mm. Advancing the whole stroke moves braking too early and doubles retreat position RMSE. The frozen production timing is retained. Independent chassis tracking and the native wheel command would discriminate physical slip from odometry and input-proxy error.
 
 ![Wheel input timing sweep and held-out retreat](advance.png)
+
+## Pickup and placement transfer check
+
+The robot successfully picked up the unpowered cube and subsequently placed it. In this independent maneuver the camera lost the marker on the approach. The recorded carried-object ID became positive at 33.313 s and persisted into set-down. The first post-carry marker observation was at 38.742 s. These constrain acquisition and placement, but no camera measured the cube height during the carry.
+
+We initialized free-cube motor replays at the first, middle and last approach sightings after the pickup command. Each starts with the observed robot pose, head, lift and cube pose, zero initial velocity and a 250 ms settle. Recorded wheel velocities and encoder angles then drive the same frozen model through placement. No grip constraint is enabled.
+
+| Approach initialization | Minimum simulated cube center height from first carried ID to place command | Horizontal error at first placement observation |
+| --- | ---: | ---: |
+| First sighting (28.735 s) | 22.6 mm, on table | 30.0 mm |
+| Middle sighting (30.444 s) | 70.9 mm | 10.8 mm |
+| Last sighting (31.600 s) | 70.8 mm | 8.3 mm |
+
+Crossing the first and last robot start times with both observed cube poses reproduced the same split. The early robot start missed with either cube pose. The late robot start carried with both. This establishes that the frozen fork can hold a freely moving cube throughout the observed carry interval under some approach conditions. The result depends on where the robot replay starts, which changes its approach length, initial velocity error, and accumulated pose and controller errors. The crossed test does not isolate which of those effects causes the miss. These are replays of one physical pickup.
+
+![Physical encoder, odometry and cube observations overlaid on the three pickup replays](pickup.png)
+
+To reproduce the pickup and crossed controls from the repository root, run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/pickup.py`.
