@@ -28,3 +28,19 @@ Both runs use the same observed start heading and encoder profiles. The cube run
 ![Physical and simulated wheel speeds](wheel-tracking.png)
 
 At 2.0 s the time integral of mean wheel speed is 24.6 mm on the robot and 12.8 mm in simulation. This 11.8 mm difference accounts for most of the 12.3 mm chassis-excursion gap at that instant. The replay feeds measured wheel speeds through a second motor response; without the original drive command this cannot distinguish an incorrect motor model from an incorrect input. A tread friction change would confound the two.
+
+## Does the approach timing transfer to the retreat?
+
+An offline input advance restores most of the missing approach speed. On the unloaded forward approach we compared the two reported wheel traces with the physical encoders over 1.15–2.25 s. Searching 0–250 ms in 5 ms steps gave 215 ms. Even the latest sample used in selection precedes the original 2.530 s simulated contact. We froze the advance, shifted only the wheel targets, and reran the loaded and unloaded simulations. The lift and head retained their original clock. This is an offline reconstruction using future encoder samples.
+
+| Outcome | Original | Advanced |
+| --- | ---: | ---: |
+| Loaded approach individual-wheel RMSE (mm/s) | 16.89 | 4.58 |
+| Held-out retreat individual-wheel RMSE (mm/s) | 16.80 | 13.98 |
+| Held-out retreat chassis XY RMSE against odometry (mm) | 5.99 | 12.96 |
+| Cube endpoint displacement-vector error (mm) | 11.42 | 9.16 |
+| Cube endpoint orientation error (°) | 2.47 | 2.56 |
+
+The retreat check covers 3.15–5.05 s of the same physical roll. The advanced replay moves 22.4 mm along world Y during the first 0.65 s of retreat, versus 16.1 mm measured. During braking and settling (4.50–5.05 s) it moves only 2.8 mm versus 14.8 mm measured. At 4.50 s its chassis is already 12.7 mm ahead of the physical odometry **with the cube removed**. Adding the cube increases that discrepancy by another 6.1 mm. Advancing the whole stroke moves braking too early and doubles retreat position RMSE. The frozen production timing is retained. Independent chassis tracking and the native wheel command would discriminate physical slip from odometry and input-proxy error.
+
+![Wheel input timing sweep and held-out retreat](advance.png)
