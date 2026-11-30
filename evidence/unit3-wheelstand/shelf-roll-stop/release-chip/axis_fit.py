@@ -59,6 +59,32 @@ for ax, (name, path, stamp, slot) in zip(axes, [
                             rms(rotated[5:]-target[5:]), rms(sim[5:]-target[5:])))
     assert len(cases) == 54
     best = min(cases, key=lambda c: c[0])
+    if name == "shelf":
+        shelf_site = best[1][1:4]
+        shelf_rotation = fit_rotation(best[2][2:5], target[2:5])
+    else:
+        transfer = [(key[-1], sim) for _, key, sim in cases if key[1:4] == shelf_site]
+        assert len(transfer) == 2
+        fig_transfer, panels = plt.subplots(2, 3, figsize=(10, 6), sharex=True, sharey=True,
+                                            layout="constrained")
+        with (base / "axis-transfer.csv").open("w") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerow(["pickup_phase_ms","impact_original_g","impact_frozen_g",
+                             "following_original_g","following_frozen_g"])
+            for row, (phase, sim) in zip(panels, sorted(transfer, key=lambda item: item[0])):
+                rotated = sim @ shelf_rotation
+                writer.writerow([phase, rms(sim[2:5]-target[2:5]), rms(rotated[2:5]-target[2:5]),
+                                 rms(sim[5:]-target[5:]), rms(rotated[5:]-target[5:])])
+                for axis, panel in enumerate(row):
+                    for data, style, label in [(target, "ko-", "Recorded"), (sim, ".--", "Original"),
+                                               (rotated, ".-", "Shelf mounting")]:
+                        panel.plot(np.arange(1, 11), data[:,axis], style, label=label)
+                    panel.set_title(f"Pickup · {phase} ms · {'XYZ'[axis]}")
+                    panel.axvline(5.5, color="gray", ls=":")
+                row[0].set_ylabel("Specific force (g)")
+        panels[0,0].legend(fontsize=8)
+        fig_transfer.supxlabel("Cube sample")
+        fig_transfer.savefig(base / "axis-transfer.png", dpi=150)
     norms = np.stack([np.linalg.norm(c[2], axis=1) for c in cases])
     x = np.arange(1, 11)
     ax.fill_between(x, norms.min(0), norms.max(0), color="lightgray", label="All qualifying simulations")
