@@ -19,7 +19,11 @@ from simulacrum import params
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument("fixture")
 parser.add_argument("--step-ms",type=float,choices=(0.5,1.),default=1.)
+parser.add_argument("--loads",action="store_true",help="Record post-release contact impulses")
 args=parser.parse_args()
+if args.loads:
+    from seat_load import SeatLoad
+load_rows=[]
 tree=ET.parse(args.fixture)
 require_printed_fork(tree)
 add_links(tree,repo)
@@ -83,6 +87,13 @@ for side,yaw,dx,dz in itertools.product((-1,1),range(0,360,45),(-6,0,6),(-6,0,6,
     q_release=joint.qpos.copy()
     release_up=Rotation.from_quat(q_release[3:],scalar_first=True).inv().apply(z)
     release_error=np.degrees(np.arccos(np.clip(release_up@up,-1,1)))
+    if args.loads:
+        gauge=SeatLoad(m,cube)
+        def com_vz():
+            omega=Rotation.from_quat(joint.qpos[3:],scalar_first=True).apply(joint.qvel[3:])
+            return joint.qvel[2]+np.cross(omega,d.xipos[cube]-joint.qpos[:3])[2]
+        mj.mj_forward(m,d)
+        vz_start=com_vz()
     arrival=None
     error350=None
     for j in range(round(.5/dt)+1):
@@ -93,7 +104,13 @@ for side,yaw,dx,dz in itertools.product((-1,1),range(0,360,45),(-6,0,6),(-6,0,6,
         if j==round(.35/dt):
             gravity=Rotation.from_quat(joint.qpos[3:],scalar_first=True).inv().apply(z)
             error350=np.degrees(np.arccos(np.clip(gravity@up,-1,1)))
+        if args.loads:
+            gauge.sample(m,d)
         mj.mj_step(m,d)
+    if args.loads:
+        values=gauge.finish(dt)
+        balance=(com_vz()-vz_start)/(9.81*values[0])+1
+        load_rows.append([side,yaw,dx,dz,release_error,*values,balance])
     rows.append([side,yaw,dx,dz,1000*q_release[1],release_error,first_tool,arrival,error350])
 suffix=f"{args.step_ms:g}ms"
 with (here/f"lateral-{suffix}.csv").open("w") as f:
@@ -101,3 +118,9 @@ with (here/f"lateral-{suffix}.csv").open("w") as f:
     w.writerow("side yaw_deg forward_mm vertical_mm release_y_mm release_gravity_error_deg first_contact_body first_floor_s gravity_error_at_350ms_deg".split())
     w.writerows(rows)
 print(suffix, "held at 350ms",sum(r[-1] is not None for r in rows),"longest floor",max(r[-2] for r in rows if r[-2] is not None))
+
+if args.loads:
+    with (here/f"seat-load-{suffix}.csv").open("w") as f:
+        w=csv.writer(f,lineterminator="\n")
+        w.writerow("side yaw_deg forward_mm vertical_mm gravity_error_deg interval_s half_weight_s bilateral_fork_s last_half_weight_s shell_weight rubber_weight rail0_weight rail1_weight normal_weight momentum_weight".split())
+        w.writerows(load_rows)
