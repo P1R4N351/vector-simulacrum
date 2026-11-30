@@ -1,0 +1,9 @@
+# Physical cube light timing with docked Vector 2.0
+
+Six green pulses of varying duration were issued through Vector 2.0's SDK. The corrected rear See3CAM view captured all six onsets and the first five offsets. The final off command was acknowledged after the camera recording ended. The initial off command establishes the baseline. An earlier connection attempt never acquired a cube handle and issued no light command.
+
+Across the eleven measured edges the median time from SDK issue to the first visibly changed frame was 233 ms. Nine first changed frames arrived within 297 ms. The two later edges occurred on opposite transitions (429 ms off, 453 ms on). The SDK returned much earlier. Each interval in edges.csv brackets the optical threshold crossing on the camera clock. Command and capture hosts reported NTP synchronization, but relative clock offset, exposure timing, and transport delay were not independently calibrated. The result characterizes end-to-end visible response in this setup. A constant LED firmware delay cannot be inferred from it.
+
+The camera trace uses the 95th percentile of green minus mean red and blue over a fixed cube region after shelf-view correction. A neighboring region tracks background variation. The threshold is the midpoint of the two settled-state medians. Run analyze.py with NumPy and Matplotlib to regenerate the plot and brackets. The two CSV inputs use seconds from the initial command. Camera acquisition ended at 15.12 s. SDK and cube monitor acquisition continued beyond it.
+
+The cube monitor received 526 accelerometer packets with a constant tap counter. Vector 2.0 received no motor commands and finished on the charger platform at 3.59 V with charging reported false. Quiet mode was restored. These stationary measurements constrain LED visibility and timing, not fork grip or cube friction.
