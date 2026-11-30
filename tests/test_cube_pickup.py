@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import importlib.util
 import math
+import sys
+from unittest.mock import Mock, patch
 import unittest
 import xml.etree.ElementTree as ET
 from typing import List
@@ -44,6 +46,26 @@ class HookGeometry(unittest.TestCase):
     def setUp(self) -> None:
         self.v = params.values(params.load())
         self.root = ET.fromstring(mjcf.build_mjcf(self.v))
+
+    def test_printed_fork_replaces_all_stock_contact_surfaces(self) -> None:
+        printed = _load(ROOT / "experiments/righting/printed_fork.py", "printed_fork")
+        # One synthetic triangle is enough to exercise the replacement logic.
+        stl = Mock()
+        stl.read_bytes.return_value = bytes(80) + (1).to_bytes(4, "little") + bytes(50)
+        coacd = Mock()
+        coacd.run_coacd.return_value = [(np.eye(3), np.array([[0, 1, 2]]))]
+        for prefix in ("", "patient_"):
+            root = ET.fromstring(mjcf.build_mjcf(self.v))
+            fork = root.find(".//body[@name='lift_fork']")
+            stock = fork.findall("geom")
+            for geom in stock:
+                geom.set("name", prefix + geom.attrib["name"])
+            with patch.dict(sys.modules, coacd=coacd):
+                printed.add_printed_fork(root, fork, stl, prefix, self.v)
+            for geom in stock:
+                self.assertEqual((geom.get("contype"), geom.get("conaffinity")), ("0", "0"))
+            mesh, = fork.findall("geom[@type='mesh']")
+            self.assertNotEqual(mesh.get("contype"), "0")
 
     def test_each_upright_carries_the_tables_hook_and_upright(self) -> None:
         y_in, y_out = self.v["lift_fork_hook_y_mm"]

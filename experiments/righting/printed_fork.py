@@ -49,10 +49,10 @@ def add_printed_fork(
         for k, v in reference.attrib.items()
         if k not in ("name", "type", "pos", "size", "mass")
     }
+    nominal = tuple(prefix + name for name in
+                    ("lift_fork_geom", "fork_side_", "fork_upright_", "fork_hook_"))
     for geom in fork.findall("geom"):
-        if geom.get("name", "").startswith(
-            (prefix + "lift_fork_geom", prefix + "fork_side_")
-        ):
+        if geom.get("name", "").startswith(nominal):
             geom.set("contype", "0")
             geom.set("conaffinity", "0")
             geom.set("rgba", "0 0 0 0")

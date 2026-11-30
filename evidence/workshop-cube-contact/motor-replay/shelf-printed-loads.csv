@@ -1,0 +1,17 @@
+trial,start,partner_geom,cube_geom,scored_ticks,mean_vertical_N
+baseline,first,table,cube_rubber_0,160,0.12262500000146899
+baseline,first,table,cube_rubber_49,160,0.1226249999997268
+baseline,first,table,cube_rubber_79,160,0.12262500000026906
+baseline,first,table,cube_rubber_93,160,0.12262499999853352
+baseline,recent,table,cube_rubber_0,160,0.12262500000102534
+baseline,recent,table,cube_rubber_49,160,0.12262499999888696
+baseline,recent,table,cube_rubber_79,160,0.12262500000111254
+baseline,recent,table,cube_rubber_93,160,0.12262499999897458
+false carry,first,table,cube_rubber_0,1592,0.1226250000018576
+false carry,first,table,cube_rubber_49,1592,0.12262499999818044
+false carry,first,table,cube_rubber_79,1592,0.12262500000181949
+false carry,first,table,cube_rubber_93,1592,0.12262499999814129
+false carry,recent,table,cube_rubber_0,1592,0.1226250000024092
+false carry,recent,table,cube_rubber_49,1592,0.1226249999974408
+false carry,recent,table,cube_rubber_79,1592,0.12262500000256034
+false carry,recent,table,cube_rubber_93,1592,0.12262499999759012

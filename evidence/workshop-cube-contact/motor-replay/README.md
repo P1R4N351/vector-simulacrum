@@ -198,3 +198,19 @@ During the filmed miss, by −167 ms the glyph center had covered 49% of its net
 The image track measures projected glyph-center displacement in pixels; the simulation measures horizontal cube-center displacement in mm. The fractions describe timing within these short windows; changes in cube orientation or projection can alter them. Camera timestamps are host receipt times. The 1 mm threshold applies only to simulation. No hand-set clearance shift was needed for any of the four starts. Earlier registration resolves the initially overlapping geometry, but the filmed outcomes and approach motion together still constrain the pickup more tightly than a binary carry score alone.
 
 [Sampled values](shelf-approach.csv) · Run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/shelf_approach.py` from the repository root.
+
+### Which surfaces supported the false carry?
+
+On the first-sighting replay of the filmed miss, the nominal left hooks supplied a mean upward force of 0.250 N and the right hooks 0.227 N during the scored carry interval. Net head contact added 0.016 N. The largest single pair on each side was hook slice 1 against a plastic cube-shell surface. These are signed world-vertical forces on the cube from the MuJoCo contact solver, sampled at the control ticks. The physical recordings contain no fork load measurement.
+
+We repeated the runs with the registered 58 convex parts from the intact forks7 print STL. The wrist mass, controller, cube, motor history and contact properties were held fixed. From the first sighting, the printed geometry reproduced the filmed miss and the shelf supplied 0.491 N in the scoring window. By −167 ms it had predicted 51% of its XY travel across the annotated window (nominal 45%, filmed glyph 49%). The recent-sighting printed replay also missed but had essentially no displacement by that frame. Both printed starts still missed the filmed baseline carry.
+
+As a transfer check, we froze the first-sighting rule and tested the other three filmed carries (short pulse, improper engagement, and right-first). Both geometries missed all three. Across the five distinct attempts the printed model rejected the one real miss and missed all four real carries with this initialization. The printed geometry improves the load path on one case. Reliable grip is still unresolved; the actual fork tooth condition at recording time is unknown.
+
+![Forces on the cube with the nominal fork](shelf-loads.png)
+
+![Forces on the cube with the printed fork](shelf-printed-loads.png)
+
+[Printed-fork motion against video](shelf-printed-approach.png) · [Nominal contact pairs](shelf-loads.csv) · [Printed contact pairs](shelf-printed-loads.csv) · [Printed transfer scores](shelf-printed-first-transfer.csv)
+
+To reproduce, build the registered fixture using the instructions in [the printed fork comparison](../../unit3-printed-fork-contact/README.md), then run the approach script with `--printed-fixture /path/to/fixture.xml`. The printed fork exporter now disables the stock hook slices and uprights when replacing the fork. Earlier three-box fixtures contain no hook slices; full-body scenes can contain both. The motor replay uses the fixture’s meshes and the complete robot’s contact settings.

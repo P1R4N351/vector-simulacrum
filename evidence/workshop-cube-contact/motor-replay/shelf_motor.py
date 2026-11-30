@@ -21,7 +21,7 @@ def robot_cube_overlap_mm(sim):
     return overlap
 
 
-def simulate(marker, t, data, until, flat=False, history=None):
+def simulate(marker, t, data, until, flat=False, history=None, observer=None):
     start = marker["t"]
     p = marker["data"]["pose"]
 
@@ -111,6 +111,8 @@ def simulate(marker, t, data, until, flat=False, history=None):
         _, _, _, _, h, head, l, r = sample(at)
         sim.command = l, r, head, mjcf.lift_angle_of_height(v, h)
         s = sim.step()
+        if observer is not None:
+            observer(sim, at + sim.dt)
         result.append(
             [
                 at + sim.dt,
