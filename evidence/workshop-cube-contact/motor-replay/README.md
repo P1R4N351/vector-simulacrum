@@ -179,3 +179,22 @@ Clearing penetration changed agreement from 1/5 to 3/5 with the robot moving. Th
 In the filmed miss, the top glyph had already moved before the SDK delivered the last sighting. From 422 ms to 167 ms before that event its center moved roughly 14 pixels left, and its top edge rotated about 11° clockwise in the image. By 104 ms after the event, total displacement reached 28 pixels left and the edge had turned about 13°. The recorded motion includes the period used to initialize the simulated stationary cube. The image sequence cannot establish the instantaneous velocity or fork preload at the SDK timestamp. In the successful baseline, the glyph stayed within digitizing precision between 368 and 115 ms before the sighting, then moved about 11 pixels left by 420 ms after it.
 
 The green polygons are manually digitized on the 480 px overhead pane. Coordinates describe the projected glyph; perspective, camera receipt latency, and occlusion of the fork tip prevent a direct conversion to longitudinal fork clearance. The other three exported clips begin 5.6–33.7 s after their last pre-lift sightings, so their later carry labels cannot establish the approach geometry. The [timestamp and corner measurements](shelf-frames.csv) and [frame extraction script](shelf_frames.py) reproduce the plate. A replay that starts before visible cube motion would test the filmed miss without assuming a stationary cube during contact.
+
+### Starting before the cube moves
+
+The baseline carry and filmed miss have overhead approach frames. For each, we ran the same free cube from two observed positions: the first eligible sighting and the latest sighting at least 500 ms before the first annotated frame. Both start with the preceding second of robot motor history, a face-leveled cube, and zero initial robot–cube penetration. The cube moves only through simulated contact after registration. Neither trial was used to tune friction or change geometry.
+
+| Physical outcome | Sighting used | First 1 mm of simulated cube travel relative to final SDK sighting | Predicted outcome |
+| --- | --- | ---: | --- |
+| Baseline carry | First (−10.13 s) | −119 ms | Miss |
+| Baseline carry | Recent (−1.18 s) | +10 ms | Miss |
+| Cube stayed on shelf | First (−11.20 s) | −362 ms | Carry |
+| Cube stayed on shelf | Recent (−1.32 s) | −183 ms | Miss |
+
+![Recorded glyph motion and simulated cube travel before and after the last sighting](shelf-approach.png)
+
+During the filmed miss, by −167 ms the glyph center had covered 49% of its net image displacement between −422 ms and +377 ms. Over the same interval the first-sighting replay had covered 45% of its net XY displacement, and the recent-sighting replay had covered 12%. The start that follows the observed timing more closely predicts the wrong carry. For the baseline, no glyph displacement was resolved by −115 ms and 11.3 pixels were visible by +420 ms; both starts moved the simulated cube by the latter frame but missed the eventual lift.
+
+The image track measures projected glyph-center displacement in pixels; the simulation measures horizontal cube-center displacement in mm. The fractions describe timing within these short windows; changes in cube orientation or projection can alter them. Camera timestamps are host receipt times. The 1 mm threshold applies only to simulation. No hand-set clearance shift was needed for any of the four starts. Earlier registration resolves the initially overlapping geometry, but the filmed outcomes and approach motion together still constrain the pickup more tightly than a binary carry score alone.
+
+[Sampled values](shelf-approach.csv) · Run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/shelf_approach.py` from the repository root.
