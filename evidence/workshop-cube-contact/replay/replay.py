@@ -31,7 +31,7 @@ gy=np.array([float(r[4]) for r in events('state')])
 rate=np.interp(time,st[:,0],gy)
 pitch=np.r_[0,np.cumsum(.5*(rate[1:]+rate[:-1])*dt)]+path[:,4]-path[0,4]
 pitch_rate=np.gradient(pitch,dt)
-def run(dx, rocking=False):
+def run(dx, rocking=False, contact_log=None):
     d=mj.MjData(m)
     def impose(i):
         x,y,yaw,lift,head=path[i]
@@ -53,12 +53,20 @@ def run(dx, rocking=False):
     base=cube.qpos.copy();out=[]
     for i,t in enumerate(time):
         impose(i);mj.mj_step(m,d)
+        if contact_log is not None:
+            contact_log.sample(d, t-start, mjcf.lift_height_of_angle(v,path[i,3]))
         if i%10==0 or i==len(time)-1:
             out.append([t-start,angle(cube.qpos[3:],base[3:]),np.linalg.norm(cube.qpos[:2]-base[:2])*1000])
     return np.array(out)
 fig,axes=plt.subplots(2,1,figsize=(8,5),sharex=True)
 for dx,rocking in [(-2,False),(0,False),(2,False),(0,True)]:
-    sim=run(dx,rocking)
+    contact_log = None
+    if dx == 0 and not rocking:
+        from contact_forces import CubeContacts
+        contact_log = CubeContacts(m)
+    sim=run(dx,rocking,contact_log)
+    if contact_log is not None:
+        contact_log.save(here, time-start, [mjcf.lift_height_of_angle(v,q) for q in path[:,3]])
     label='gyro pitch' if rocking else f'{dx:+d} mm, level'
     np.savetxt(here/f'replay_{dx}_{int(rocking)}.csv',sim,fmt='%.5f',delimiter=',',header='s,rotation_deg,horizontal_travel_mm',comments='')
     for i,ax in enumerate(axes):ax.plot(sim[:,0],sim[:,1+i],label=label,alpha=.95 if dx==0 else .55)
