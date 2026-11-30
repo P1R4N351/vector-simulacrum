@@ -117,3 +117,25 @@ In the fourth replay the cube was 25.4 mm forward and 1.0 mm right of the crossb
 ![Pickup transfer under clear-table wheel reconstruction](pickup-wheel-transfer.png)
 
 Run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/pickup_wheels.py` from the repository root.
+
+## Transfer to five physical Vector 2 pickup attempts
+
+Four shelf pickups visibly carried the cube. On a fifth attempt the robot reported carrying while the overhead footage showed the cube on the shelf. We used those [physical recordings and videos](../../unit3-native-pickup/README.md) as outcome labels. This unit has a printed fork and the workshop run used a different robot and cube. The replays use frozen Vector 2 parameters, the nominal free cube on a level table, and the recorded wheel, head and lift channels. No input reconstruction or placement search was applied to these five attempts.
+
+| Physical attempt | Observed | First sighting | Last sighting | Last sighting, face leveled |
+| --- | --- | --- | --- | --- |
+| Baseline | Carry | Miss | Miss | Carry |
+| Short pulse | Carry | Miss | Miss | Miss |
+| Visibly improper engagement | Carry | Miss | Carry | Carry |
+| Right-first turn sequence | Carry | Miss | Carry | Dropped |
+| False SDK carry | On shelf | On table | Carry | Carry |
+
+Each start uses a same-origin optical cube pose and interpolated robot pose. The first sighting is the earliest available from one second before the pickup command onward. The last sighting precedes the last sub-40 mm lift sample before action completion. Cube height uses the optical center Z minus the SDK chassis-origin Z. The face-leveled control starts at half the nominal cube size and rotates the nearest upper face horizontal with minimum change to orientation. All starts settle for 250 ms with the chassis present. Contact during settling can lift or displace the cube. These initial conditions do not recover the robot's unobserved motor state.
+
+We scored sustained support when the simulated cube center stayed above 45 mm throughout the interval from the pickup action's end to the place command. Simulated post-action center heights in the table-supported outcomes are approximately 22.6 mm. In the face-leveled right-first sequence the center reached 70.5 mm but returned to the table. These heights and the score describe simulated support; the footage independently labels carry without furnishing a vertical trajectory or confirming the modeled seating.
+
+The last-sighting replay reproduced two of four observed carries and produced a carry on the observed miss. Leveling the face changed which two successful pickups were reproduced and retained the false positive. The earliest-sighting replay missed all four real carries. This held-out set exposes errors in both directions. The trial-specific workshop placement correction cannot establish reliable capture or rejection on the second robot.
+
+![Free-cube height across five physical pickup attempts](shelf-holdout.png)
+
+Run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/shelf_holdout.py` to reproduce the comparisons.
