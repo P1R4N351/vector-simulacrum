@@ -16,3 +16,5 @@ The shelf Vector 2.0 connected to its cube by Bluetooth and commanded six four-s
 Magnitude is averaged over the three slots per packet. All received accelerometer packets had tap count 78. The green-minus-off differences within the three head-position pairs were −0.09, −0.06 and +0.17 mg. The signs varied across repeats. Light states are command labels. This series did not independently time the optical transitions. The results describe this docked placement; there was no pickup or fork–cube impact in this recording.
 
 [Cube packets](cube.csv) · [Robot and command receipts](robot.csv) · [Analysis](analysis.py). Times share a relative host receipt clock. State columns a–e hold head radians, lift mm, wheel speeds in mm/s and status bits. Start/end columns a–b hold head target in degrees and the green-light flag.
+
+The raw monitor reader reported a closed file during teardown after the final scored window. The packet table contains only complete 20-byte accelerometer messages. One SDK wheel reading after the last interval reported −3 mm/s on the left; all six scored intervals had zero reported wheel speeds.
