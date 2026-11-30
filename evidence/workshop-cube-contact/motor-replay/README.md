@@ -96,3 +96,24 @@ For the unshifted replay, decompose the predicted minus observed body-frame cube
 Values are for the final visible pre-pickup marker. Forward denotes the signed chassis axis. The chassis term dominates at every tested delay at that sighting. Heading has a larger effect laterally (+2.84 mm at zero delay). During the 2.87 seconds between the first and last sightings the SDK world-frame cube center itself shifts 7.65 mm horizontally. No second landmark was recorded in that window. The cube position and robot odometry share an estimated world frame, so the signed terms are an accounting identity and cannot independently establish physical cube sliding, camera bias or chassis slip.
 
 ![Signed chassis, cube and heading contributions through marker loss](range-residual.png)
+
+## Can matching the approach wheel speeds recover the pickup?
+
+Only during the visible approach, reconstruct a pair of wheel target profiles by iterating on clear-table simulated encoder error. The update uses 150 ms preview, a 0.35 correction gain, ±100 mm/s command limits and a 150 ms fade to rejoin the original inputs at marker loss. The lowest clear-table encoder RMSE among nine iterations selects iteration 7. The free-cube replay then uses the frozen profile. All subsequent commands, initial robot pose and physical parameters are identical across conditions. This procedure uses the recorded encoder outputs offline. The actual motor commands are unknown.
+
+With the original cube placement, loaded wheel RMSE falls from 10.91 to 2.50 mm/s and the chassis contribution to forward error at marker loss falls from +15.03 to +2.27 mm. The predicted cube's body-frame forward error changes from +6.63 to −6.15 mm. The robot still misses and its placement error grows from 30.0 to 40.8 mm.
+
+We crossed the original and reconstructed inputs with two horizontal cube placements from the same recording. The second placement uses the last visible world XY retrospectively at initialization and preserves the first observation's height and orientation.
+
+| Wheel inputs | Initial cube XY | Minimum center height during carry | Placement error |
+| --- | --- | ---: | ---: |
+| Original | First sighting | 22.6 mm | 30.0 mm |
+| Reconstructed approach | First sighting | 22.6 mm | 40.8 mm |
+| Original | Last sighting | 22.6 mm | 30.4 mm |
+| Reconstructed approach | Last sighting | 70.8 mm | 5.9 mm |
+
+In the fourth replay the cube was 25.4 mm forward and 1.0 mm right of the crossbar at the first lift reading above 40 mm. Wheel correction alone reached 26.5 mm forward but 3.3 mm right. The combination recovers the recorded carry and substantially improves the later placement observation, which was excluded from the input and initialization choices. The last sighting cannot independently establish the cube's physical starting position. This single-pickup reconstruction does not justify changing production grip geometry or motor timing.
+
+![Pickup transfer under clear-table wheel reconstruction](pickup-wheel-transfer.png)
+
+Run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/pickup_wheels.py` from the repository root.
