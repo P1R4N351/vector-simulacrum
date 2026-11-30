@@ -171,3 +171,11 @@ The third trace in each panel reuses the moving initialization and advances the 
 | Filmed miss | 13.8 mm | Cube stayed on the shelf |
 
 Clearing penetration changed agreement from 1/5 to 3/5 with the robot moving. The two changes were recovery of the baseline carry and rejection of the filmed miss. The 13.8 mm shift is substantial relative to the cube. An independent estimate of position before fork contact would distinguish marker registration error from a discrepancy in the nominal fork or its contact geometry. These five labels motivated the diagnostic and cannot independently validate a new placement rule.
+
+### What the overhead camera saw at the last sighting
+
+![Overhead frames at the last pre-lift cube sighting. Green outlines follow the cube’s top face.](shelf-frames.jpg)
+
+In the filmed miss, the top glyph had already moved before the SDK delivered the last sighting. From 422 ms to 167 ms before that event its center moved roughly 14 pixels left, and its top edge rotated about 11° clockwise in the image. By 104 ms after the event, total displacement reached 28 pixels left and the edge had turned about 13°. The recorded motion includes the period used to initialize the simulated stationary cube. The image sequence cannot establish the instantaneous velocity or fork preload at the SDK timestamp. In the successful baseline, the glyph stayed within digitizing precision between 368 and 115 ms before the sighting, then moved about 11 pixels left by 420 ms after it.
+
+The green polygons are manually digitized on the 480 px overhead pane. Coordinates describe the projected glyph; perspective, camera receipt latency, and occlusion of the fork tip prevent a direct conversion to longitudinal fork clearance. The other three exported clips begin 5.6–33.7 s after their last pre-lift sightings, so their later carry labels cannot establish the approach geometry. The [timestamp and corner measurements](shelf-frames.csv) and [frame extraction script](shelf_frames.py) reproduce the plate. A replay that starts before visible cube motion would test the filmed miss without assuming a stationary cube during contact.
