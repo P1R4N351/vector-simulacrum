@@ -54,12 +54,16 @@ def sample(t):
     return [np.interp(t, state[:, 0], col) for col in state.T[1:-1]]
 
 
-def replay(marker):
+def replay(marker, forward_mm=0.0, left_mm=0.0):
     start, *xyzquat = marker
     height, _, _, x0, y0, yaw, head = sample(start)
     sim = EncoderReplay(
         v,
         control_level=CONTROL_OVERRIDE,
+        start_xy_mm=(
+            forward_mm * np.cos(yaw) - left_mm * np.sin(yaw),
+            forward_mm * np.sin(yaw) + left_mm * np.cos(yaw),
+        ),
         heading_deg=np.degrees(yaw),
         head_deg=np.degrees(head),
         lift_mm=height,
@@ -76,10 +80,23 @@ def replay(marker):
     mujoco.mj_forward(sim.model, sim.data)
     sim.advance(0.25)
     result = []
+    names = [sim.model.geom(i).name for i in range(sim.model.ngeom)]
+    fork = sim.data.geom("lift_fork_geom")
+    wrench = np.zeros(6)
     for t in np.arange(start, placed - sim.dt, sim.dt):
         height, l, r, _, _, _, head = sample(t)
         sim.command = (l, r, head, mjcf.lift_angle_of_height(v, height))
         s = sim.step()
+        forward = np.array([np.cos(sim._yaw()), np.sin(sim._yaw())])
+        delta = (cube.qpos[:2] - fork.xpos[:2]) * 1000
+        loads = [0.0, 0.0]
+        for index, contact in enumerate(sim.data.contact):
+            g1, g2 = names[contact.geom1], names[contact.geom2]
+            if g2.startswith("cube_"):
+                g1, g2 = g2, g1
+            if g1.startswith("cube_") and g2.startswith("fork_hook_"):
+                mujoco.mj_contactForce(sim.model, sim.data, index, wrench)
+                loads[int(g2.endswith("_right"))] += wrench[0]
         result.append(
             [
                 t + sim.dt,
@@ -89,6 +106,9 @@ def replay(marker):
                 cube.qpos[0] * 1000 + x0,
                 cube.qpos[1] * 1000 + y0,
                 cube.qpos[2] * 1000,
+                delta @ forward,
+                delta @ [-forward[1], forward[0]],
+                *loads,
             ]
         )
     return np.array(result)
@@ -182,3 +202,52 @@ with (out / "pickup-cross.csv").open("w") as f:
                     np.linalg.norm(observed[4:6] - target[1:3]),
                 ]
             )
+
+
+def summarize_offsets(traj):
+    raised = traj[traj[:, 1] > 40][0]
+    held = traj[(traj[:, 0] >= carrying.min()) & (traj[:, 0] < event("begin", "place"))]
+    return [raised[7], raised[8], held[:, 6].min(), *held[:, 9:11].mean(axis=0)]
+
+
+offsets = (-8.0, -4.0, 0.0, 4.0, 8.0)
+matrix = np.zeros((len(offsets), len(offsets)))
+with (out / "pickup-offsets.csv").open("w") as f:
+    writer = csv.writer(f, lineterminator="\n")
+    writer.writerow(
+        [
+            "start",
+            "forward_mm",
+            "left_mm",
+            "cube_forward_of_crossbar_at_40mm",
+            "cube_left_of_crossbar_at_40mm",
+            "min_carry_center_z_mm",
+            "mean_left_hook_normal_N",
+            "mean_right_hook_normal_N",
+        ]
+    )
+    for i, forward in enumerate(offsets):
+        for j, left in enumerate(offsets):
+            result = summarize_offsets(replay(before[0], forward, left))
+            writer.writerow(["early", forward, left, *result])
+            matrix[i, j] = result[2]
+    writer.writerow(["late", 0.0, 0.0, *summarize_offsets(replay(before[-1]))])
+fig, ax = plt.subplots(figsize=(6, 5))
+heat = ax.imshow(matrix, origin="lower", vmin=20, vmax=80, cmap="viridis")
+ax.set_xticks(range(len(offsets)), [f"{x:g}" for x in offsets])
+ax.set_yticks(range(len(offsets)), [f"{x:g}" for x in offsets])
+ax.set_xlabel("Robot start position, left (mm)")
+ax.set_ylabel("Robot start position, forward (mm)")
+for i in range(len(offsets)):
+    for j in range(len(offsets)):
+        ax.text(
+            j,
+            i,
+            f"{matrix[i, j]:.0f}",
+            ha="center",
+            va="center",
+            color="white" if matrix[i, j] < 50 else "black",
+        )
+fig.colorbar(heat, label="Minimum carried cube center height (mm)")
+fig.tight_layout()
+fig.savefig(out / "pickup-offsets.png", dpi=150)

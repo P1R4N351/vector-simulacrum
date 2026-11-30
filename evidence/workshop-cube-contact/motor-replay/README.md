@@ -62,3 +62,13 @@ Crossing the first and last robot start times with both observed cube poses repr
 ![Physical encoder, odometry and cube observations overlaid on the three pickup replays](pickup.png)
 
 To reproduce the pickup and crossed controls from the repository root, run `PYTHONPATH=. python evidence/workshop-cube-contact/motor-replay/pickup.py`.
+
+## Which approach offsets engage the hooks?
+
+We repeated the first-sighting replay at 25 robot starting positions on a 4 mm grid spanning ±8 mm along both initial chassis axes. Only the robot's initial XY translation changed. The cube started at the same observed pose, the wheels received the same targets and the fork had the same geometry.
+
+Three starts held the free cube above 70 mm throughout the physical pre-placement carry interval. All three started 4 mm left of nominal, with 0, 4 or 8 mm forward offset. None of the five purely fore/aft changes yielded sustained carry. Starting 8 mm left missed at all five forward offsets. These are samples from one deterministic replay; the fraction of grid cells is not a physical success probability.
+
+At the first reported lift sample above 40 mm, the cube center in the nominal miss was 29.1 mm ahead and 0.4 mm left of the crossbar center. The successful left-only change put it 26.1 mm ahead and 1.2 mm right. Both hooks then bore load during carry (mean normal load 0.45 N left, 0.49 N right), while the nominal hooks had zero mean load during that interval. The unshifted late-start success reached a similar crossbar-relative pose (25.6 mm ahead, 1.0 mm right). The 40 mm measurements are center-to-center projections in the instantaneous chassis heading, not clearances. Hook loads are simulator outputs sampled every 5 ms. Physical contact and hook loads were unobserved. This provides a contact geometry to check against close-up footage; it does not calibrate a physical approach offset.
+
+![Minimum cube height across early robot start positions](pickup-offsets.png)
