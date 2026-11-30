@@ -109,6 +109,7 @@ def replay(marker, forward_mm=0.0, left_mm=0.0):
                 delta @ forward,
                 delta @ [-forward[1], forward[0]],
                 *loads,
+                s.pose_angle_rad,
             ]
         )
     return np.array(result)
@@ -210,6 +211,39 @@ def summarize_offsets(traj):
     return [raised[7], raised[8], held[:, 6].min(), *held[:, 9:11].mean(axis=0)]
 
 
+def body_coordinates(delta, yaw):
+    x, y = delta.T
+    return np.column_stack(
+        (x * np.cos(yaw) + y * np.sin(yaw), y * np.cos(yaw) - x * np.sin(yaw))
+    )
+
+
+# The first observation initializes the cube. All other sightings are reserved
+# for comparison. Interpolate odometry and simulated pose at the same clock.
+sightings = before[1:]
+split = len(sightings) // 2
+
+
+def relative_vectors(traj, delay):
+    times = sightings[:, 0] - delay
+    # Do not extend the replay or the marker series beyond the captured range.
+    valid = times >= traj[0, 0]
+    times = times[valid]
+    obs = sightings[valid]
+    xy = np.column_stack([np.interp(times, state[:, 0], state[:, i]) for i in (4, 5)])
+    yaw = np.interp(times, state[:, 0], np.unwrap(state[:, 6]))
+    measured = body_coordinates(obs[:, 1:3] - xy, yaw)
+    delta = np.column_stack(
+        [np.interp(times, traj[:, 0], traj[:, i + 2] - traj[:, i]) for i in (2, 3)]
+    )
+    predicted = body_coordinates(
+        delta, np.interp(times, traj[:, 0], np.unwrap(traj[:, 11]))
+    )
+    return measured, predicted, np.flatnonzero(valid)
+
+
+marker_rows = []
+curves = {}
 offsets = (-8.0, -4.0, 0.0, 4.0, 8.0)
 matrix = np.zeros((len(offsets), len(offsets)))
 with (out / "pickup-offsets.csv").open("w") as f:
@@ -228,7 +262,18 @@ with (out / "pickup-offsets.csv").open("w") as f:
     )
     for i, forward in enumerate(offsets):
         for j, left in enumerate(offsets):
-            result = summarize_offsets(replay(before[0], forward, left))
+            traj = replay(before[0], forward, left)
+            result = summarize_offsets(traj)
+            for delay in (0.0, 0.05, 0.10):
+                obs, pred, indices = relative_vectors(traj, delay)
+                diff = pred - obs
+                parts = [diff[indices < split], diff[indices >= split]]
+                scores = [np.sqrt(np.mean(np.sum(part**2, axis=1))) for part in parts]
+                marker_rows.append(
+                    [forward, left, delay, *scores, *diff[-1], result[2]]
+                )
+                if delay == 0:
+                    curves[(forward, left)] = (obs, pred)
             writer.writerow(["early", forward, left, *result])
             matrix[i, j] = result[2]
     writer.writerow(["late", 0.0, 0.0, *summarize_offsets(replay(before[-1]))])
@@ -251,3 +296,47 @@ for i in range(len(offsets)):
 fig.colorbar(heat, label="Minimum carried cube center height (mm)")
 fig.tight_layout()
 fig.savefig(out / "pickup-offsets.png", dpi=150)
+
+with (out / "pickup-marker-grid.csv").open("w") as f:
+    writer = csv.writer(f, lineterminator="\n")
+    writer.writerow(
+        [
+            "robot_forward_mm",
+            "robot_left_mm",
+            "assumed_camera_delay_s",
+            "early_planar_rmse_mm",
+            "late_planar_rmse_mm",
+            "last_forward_error_mm",
+            "last_left_error_mm",
+            "min_carry_z_mm",
+        ]
+    )
+    writer.writerows(marker_rows)
+selected = min((r for r in marker_rows if r[2] == 0), key=lambda r: r[3])
+fig, axes = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
+obs, _ = curves[(0, 0)]
+for k, ax in enumerate(axes):
+    ax.scatter(
+        sightings[:, 0] - begin,
+        obs[:, k],
+        label="Physical marker + SDK odometry",
+        color="black",
+        s=18,
+    )
+    choices = dict.fromkeys([(0.0, 0.0), (0.0, 4.0), tuple(selected[:2])])
+    for forward, left in choices:
+        ax.plot(
+            sightings[:, 0] - begin,
+            curves[(forward, left)][1][:, k],
+            label=f"Replay offset (forward {forward:g}, left {left:g}) mm",
+        )
+    ax.axvline(
+        (sightings[split - 1, 0] + sightings[split, 0]) / 2 - begin,
+        color="gray",
+        linestyle=":",
+    )
+    ax.set_ylabel(["Cube forward (mm)", "Cube left (mm)"][k])
+    ax.legend(fontsize=8)
+axes[-1].set_xlabel("Seconds from pickup command · later sightings held out")
+fig.tight_layout()
+fig.savefig(out / "pickup-marker-fit.png", dpi=150)

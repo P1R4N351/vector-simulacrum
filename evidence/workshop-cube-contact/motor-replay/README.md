@@ -72,3 +72,13 @@ Three starts held the free cube above 70 mm throughout the physical pre-placemen
 At the first reported lift sample above 40 mm, the cube center in the nominal miss was 29.1 mm ahead and 0.4 mm left of the crossbar center. The successful left-only change put it 26.1 mm ahead and 1.2 mm right. Both hooks then bore load during carry (mean normal load 0.45 N left, 0.49 N right), while the nominal hooks had zero mean load during that interval. The unshifted late-start success reached a similar crossbar-relative pose (25.6 mm ahead, 1.0 mm right). The 40 mm measurements are center-to-center projections in the instantaneous chassis heading, not clearances. Hook loads are simulator outputs sampled every 5 ms. Physical contact and hook loads were unobserved. This provides a contact geometry to check against close-up footage; it does not calibrate a physical approach offset.
 
 ![Minimum cube height across early robot start positions](pickup-offsets.png)
+
+## Do the approach sightings support a 4 mm left shift?
+
+The first optical cube observation initializes each replay. We scored the remaining 15 observations of that cube in the robot's horizontal body frame. At each observation we interpolated SDK chassis position and heading, subtracted chassis position from observed cube position, and rotated the vector into forward/left coordinates. We applied the same transform to the simulated cube and simulated published chassis pose. These are marker-plus-odometry estimates, with host receipt timestamps. There is no independent external position measurement here.
+
+The first seven scoring observations select a start position on the existing 25-position grid using planar RMSE alone. The last eight check transfer. At zero assumed delay the unshifted start wins the selection (3.09 mm RMSE); moving 4 mm left raises it to 4.93 mm. The later observations score 6.57 and 6.47 mm respectively. Both replays put the cube about 6.6 mm too far ahead at the last visible frame. Despite that similar approach error, only the left-shifted replay holds the cube.
+
+Repeating the timestamp comparison with assumed 50 and 100 ms image delays also selects the unshifted start. At 100 ms the earliest scoring observation precedes the first replay sample and is excluded. The later scores differ by under 0.1 mm between starts at all three assumed delays, and the ranking reverses at 100 ms. These timing offsets are sensitivity checks, not measured latencies. A fixed lateral adjustment lacks support from the pre-contact sightings. The later unobserved alignment and contact remain unresolved.
+
+![Body-frame cube estimates at the physical observation times](pickup-marker-fit.png)
