@@ -16,3 +16,18 @@ The corner had covered most of its projected travel while the encoder was still 
 The shape constraint survives a constant clock offset: between frames 351 and 352 the corner crosses the endpoint line, swinging about 10–11 px perpendicular to it at both thresholds. By frame 354 it has returned to within 0.1 px. The existing fork-opening and shelf-fastener controls remain at their frame-352 positions through this interval *after frame 352*. This shows settling after the first visible gap. It does not establish floor contact or settling before the rapid fork descent. A coupled replay can be scored against this two-dimensional reversal at the same viewpoint even if BLE delivery latency remains unresolved.
 
 [Frame measurements](descent.csv) · [Source frames and registration limits](README.md) · [Border rotation check](rocking.md). Run descent.py in this directory with NumPy and Matplotlib.
+
+## Test of the two simulated angular trajectories
+
+The [earlier glyph comparison](projection/README.md) selected two release trajectories by marker-edge angles. We froze their spin, camera registration, face correspondence and timing. Using the median terminal LED pixel in frames 354–357, we back-projected its ray onto planes 0, 2 and 4 mm beneath the top surface. These depths test sensitivity to an unknown emitter location. The light centroid may also shift with viewing angle. Early LED pixels were excluded from registration and selection.
+
+| Initial spin | Blurred frame 351 | First gap, frame 352 | Frame 353 | Frame 354 |
+|---|---:|---:|---:|---:|
+| −4 rad/s X | Before simulated release | 6.1–13.9 px | 6.1–13.4 px | 1.7–3.1 px |
+| +2 rad/s Y | 37.7–41.7 px | 8.2–10.8 px | 1.4–1.8 px | 0.1–0.8 px |
+
+Ranges span both thresholds and all three emitting planes. Frame 354 contributes to terminal registration. Its small residual is expected. The Y-spin candidate follows the late settling more closely but already misses frame 352, before the near-terminal frames. Its much larger discrepancy in frame 351 is blur-sensitive. The X-spin replay starts after frame 351 and offers no prediction there. The shelf-selected candidate in the earlier study missed the glyph angles; neither of these alternative angle matches establishes the missing pre-impact motion.
+
+![Pixel error of the two frozen glyph fits on the red corner](corner-transfer.png)
+
+[All predictions and physical pixels](corner-transfer.csv). Run corner_transfer.py with SciPy, NumPy, OpenCV and Matplotlib using the archived pose exports.
