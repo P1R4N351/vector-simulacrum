@@ -1,0 +1,4 @@
+command,code,duration_s,lift_min_mm,lift_max_mm,carried_id_samples,samples,cube_observations,orientation_delta_deg,planar_delta_mm
+pickup1,0,14.27,31.32,92.28,46,239,16,5.33,7.65
+roll2,0,5.34,30.65,91.79,0,89,13,90.53,26.0
+pickup3,interrupted,86.03,28.62,40.92,0,1435,1,,
