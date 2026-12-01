@@ -31,7 +31,9 @@ export const ROBOT_CALLS = [
   ["await robot.nomad_explore(seconds?)", "explore with Goal-Masked NoMaD diffusion, building a topological graph"],
   ["await robot.nomad_navigate(max_seconds?, goal_id?)", "navigate via NoMaD topological subgoals and DDIM trajectories"],
   ["await robot.rescue_patient(mode?)", "right the sideways patient Vector (mode: \"auto\", \"cube\", or \"direct\"; requires ?env=rescue)"],
-  ["await robot.reset_rescue(side?, mode?)", "re-stage the two-robot rescue scene (side: \"right\" or \"left\", mode: \"auto\", \"cube\", or \"direct\")"],
+  ["await robot.reset_rescue(side?, mode?)", "re-stage the two-robot rescue scene (side: \"right\", \"left\", or \"upright\", mode: \"auto\", \"cube\", or \"direct\")"],
+  ["await robot.recognize_distress()", "detect companion posture ('upright'|'right'|'left') and pose solely from head_cam (requires ?env=rescue)"],
+  ["await robot.handoff_rescue(scan_if_needed?)", "scan if needed, recognize distress, approach, right, and attribute any stage failure (requires ?env=rescue)"],
   ["robot.state", "the last reported state: x_mm, y_mm, pose_angle_deg, head_angle_deg, lift_height_mm, prox_distance_mm, cliff_detected, has_control, now_s, ..."],
   ["print(...values)", "write a line below"],
 ];
@@ -40,8 +42,10 @@ export const ROBOT_CALLS = [
 
 const METHODS = ["drive_straight", "turn_in_place", "set_head_angle", "set_lift_height", "set_wheel_motors",
   "stop_all_motors", "request_control", "drive_off_charger", "explore", "dock_with_charger",
-  "nomad_capture_goal", "nomad_explore", "nomad_navigate", "rescue_patient", "reset_rescue", "wait"];
+  "nomad_capture_goal", "nomad_explore", "nomad_navigate", "rescue_patient", "reset_rescue",
+  "recognize_distress", "handoff_rescue", "wait"];
 const STRING_ARG_METHODS = new Set(["nomad_capture_goal", "rescue_patient", "reset_rescue"]);
+const BOOL_ARG_METHODS = new Set(["handoff_rescue"]);
 
 // An error the robot end refused a call with.
 export function robotError(message) {
@@ -58,7 +62,7 @@ export function makeRobot(call, state) {
   for (const name of METHODS) {
     robot[name] = (...args) => {
       const site = new Error();
-      const wantType = STRING_ARG_METHODS.has(name) ? "string" : "number";
+      const wantType = STRING_ARG_METHODS.has(name) ? "string" : (BOOL_ARG_METHODS.has(name) ? "boolean" : "number");
       const bad = args.findIndex((a) => a !== null && a !== undefined && typeof a !== wantType);
       if (bad >= 0) return Promise.reject(new TypeError(`robot.${name}: argument ${bad + 1} must be a ${wantType}`));
       return call(name, args.map((a) => (a === undefined ? null : a))).catch((err) => {

@@ -104,13 +104,30 @@ const CALLS = {
     start: (h, [side, mode]) => {
       const s = stringOpt("reset_rescue", "side", side) ?? "right";
       const m = stringOpt("reset_rescue", "mode", mode) ?? "auto";
-      if (!["right", "left"].includes(s)) throw new RobotCallError('reset_rescue: side must be "right" or "left"');
+      if (!["right", "left", "upright"].includes(s)) throw new RobotCallError('reset_rescue: side must be "right", "left", or "upright"');
       if (!["auto", "cube", "direct"].includes(m)) {
         throw new RobotCallError('reset_rescue: mode must be "auto", "cube", or "direct"');
       }
       if (!h.sim.hasPatient) throw new RobotCallError("reset_rescue requires ?env=rescue");
       return { now: h.sim.resetRescue(s, m) };
     },
+  },
+  recognize_distress: {
+    args: 0,
+    start: (h) => {
+      if (!h.sim.hasPatient) throw new RobotCallError("recognize_distress requires ?env=rescue");
+      return { now: h.sim.recognizeDistress() };
+    },
+  },
+  handoff_rescue: {
+    args: 1,
+    start: (h, [scan]) => h._action(() => {
+      if (scan !== undefined && scan !== null && typeof scan !== "boolean") {
+        throw new RobotCallError("handoff_rescue: scan_if_needed must be a boolean");
+      }
+      if (!h.sim.hasPatient) throw new RobotCallError("handoff_rescue requires ?env=rescue");
+      return h.sim.handoffRescue(scan ?? true);
+    }),
   },
   state: { args: 0, start: () => ({ now: null }) },
   wait: {

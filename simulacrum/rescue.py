@@ -93,6 +93,9 @@ def _tread_drive(v: Dict[str, Any], wheel_radps: float, speed_mmps: float) -> fl
 
 def _canonical_keypoints(sim: Any) -> np.ndarray:
     """Compute canonical patient-frame 3D keypoint coordinates (m) at lowered rest pose."""
+    cached = getattr(sim, "_cached_patient_keypoints", None)
+    if cached is not None:
+        return cached
     import mujoco
     tmp = mujoco.MjData(sim.model)
     q_pat = int(sim.model.jnt_qposadr[mujoco.mj_name2id(sim.model, mujoco.mjtObj.mjOBJ_JOINT, "patient_root")])
@@ -105,6 +108,7 @@ def _canonical_keypoints(sim: Any) -> np.ndarray:
     pts = np.array([tmp.xpos[mujoco.mj_name2id(sim.model, mujoco.mjtObj.mjOBJ_BODY, n)].copy()
                     for n in KEYPOINT_BODIES], dtype=float)
     assert pts.shape == (len(KEYPOINT_BODIES), 3), "unexpected keypoint shape"
+    sim._cached_patient_keypoints = pts
     return pts
 
 
@@ -675,7 +679,7 @@ def handoff_rescue(ctrl: RescueController, spec: Optional[Dict[str, Any]] = None
     if not obs["detected"]:
         return {"outcome": "not_detected", "succeeded": False, "attempted_rescue": False,
                 "stage_failure": "recognition_missed", "scan_steps": scan_steps, "detection": obs, "rescue": None}
-    if not obs["needs_rescue"]:
+    if not obs["needs_rescue"] or obs["side"] not in ("right", "left"):
         return {"outcome": "upright_ignored", "succeeded": False, "attempted_rescue": False,
                 "stage_failure": None, "scan_steps": scan_steps, "detection": obs, "rescue": None}
     res = ctrl.run_rescue(mode="direct", target_pose=obs)

@@ -197,7 +197,7 @@ export class NavMapGrid {
 }
 
 // Compute camera frame in world metres and its chassis-to-odom transform matrix.
-function cameraPoseInOdom(sim, spec) {
+export function cameraPoseInOdom(sim, spec) {
   const camId = sim.mujoco.mj_name2id(sim.model, sim.mujoco.mjtObj.mjOBJ_CAMERA.value, spec.name);
   if (camId < 0) return null;
   const { data, _chassisBody: cb } = sim;
