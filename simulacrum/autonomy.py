@@ -55,17 +55,21 @@ def _clamp(value: float, low: float, high: float) -> float:
     return min(max(value, low), high)
 
 
-def load_camera_spec() -> Dict[str, Any]:
-    """Load Vector 640x360 pinhole factory calibration from web/camera_calibration.json."""
-    cal_path = Path(__file__).resolve().parent.parent / "web" / "camera_calibration.json"
+def load_camera_spec(model: str = "vector_1", values: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Load pinhole factory calibration matching model or parameter values (640x360 v1 or 800x600 v2)."""
+    v = values if values is not None else params.values(params.load(model=model))
+    res = tuple(int(x) for x in v["camera_resolution_px"])
+    assert len(res) == 2 and res[0] > 0 and res[1] > 0, "invalid camera resolution"
+    cal_name = "camera_calibration_vector2.json" if res == (800, 600) else "camera_calibration.json"
+    cal_path = Path(__file__).resolve().parent.parent / "web" / cal_name
     cal = json.loads(cal_path.read_text(encoding="utf-8"))
-    v = params.values(params.load())
+    assert int(cal["width_px"]) == res[0] and int(cal["height_px"]) == res[1], "calibration size mismatch"
     return {
         "name": "head_cam", "width_px": int(cal["width_px"]), "height_px": int(cal["height_px"]),
         "fx_px": float(cal["fx_px"]), "fy_px": float(cal["fy_px"]),
         "cx_px": float(cal["cx_px"]), "cy_px": float(cal["cy_px"]),
         "near_mm": 5.0, "pitch_down_deg": float(v["head_camera_pitch_down_deg"]),
-        "pitch_down_in_model": True, "rgb_pitch_up_deg": 0.0,
+        "pitch_down_in_model": True, "rgb_pitch_up_deg": float(cal.get("rgb_pitch_up_deg", 0.0)),
     }
 
 
@@ -302,7 +306,7 @@ def _detect_cube(sim: Any, cube_id: int, spec: Dict[str, Any], cam: Dict[str, An
 def observe_markers(sim: Any, spec: Optional[Dict[str, Any]] = None) -> Dict[str, Optional[Dict[str, float]]]:
     """Detect visible dock/cube fiducial markers through head_cam in odometry coordinates."""
     import mujoco
-    spec = spec or load_camera_spec()
+    spec = spec or load_camera_spec(values=sim.v)
     if abs(float(sim._imu()[1][2])) > 1.2 or 38.0 < sim.lift_height_mm() < 62.0:
         return {"charger": None, "cube": None}
     chassis_id = mujoco.mj_name2id(sim.model, mujoco.mjtObj.mjOBJ_BODY, "chassis")
@@ -423,7 +427,7 @@ class DockingExplorer:
 
     def __init__(self, sim: Any, spec: Optional[Dict[str, Any]] = None) -> None:
         self.sim = sim
-        self.spec = spec or load_camera_spec()
+        self.spec = spec or load_camera_spec(values=sim.v)
         self.nav_map = NavMap2D()
 
     def _start_turn(self, sub: _SubMotion, angle_deg: float, speed_dps: float = 110.0) -> None:

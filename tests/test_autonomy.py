@@ -6,7 +6,7 @@ import math
 import unittest
 
 import _common
-from simulacrum import autonomy
+from simulacrum import autonomy, params
 
 
 class NavMapUnit(unittest.TestCase):
@@ -21,6 +21,17 @@ class NavMapUnit(unittest.TestCase):
         mapped, cliffs = grid.counts()
         self.assertEqual(mapped, 2)
         self.assertEqual(cliffs, 1)
+
+    def test_load_camera_spec_switches_by_model_and_values(self) -> None:
+        v1 = autonomy.load_camera_spec()
+        self.assertEqual((v1["width_px"], v1["height_px"]), (640, 360))
+        self.assertAlmostEqual(v1["rgb_pitch_up_deg"], 0.0, places=9)
+        v2 = autonomy.load_camera_spec(model="vector_2")
+        self.assertEqual((v2["width_px"], v2["height_px"]), (800, 600))
+        self.assertAlmostEqual(v2["fx_px"], 406.314453, places=6)
+        self.assertAlmostEqual(v2["rgb_pitch_up_deg"], 4.15, places=6)
+        v2_from_vals = autonomy.load_camera_spec(values=params.values(params.load(model="vector_2")))
+        self.assertEqual(v2_from_vals, v2)
 
 
 @unittest.skipUnless(_common.HAVE_MUJOCO, _common.SKIP_REASON)
@@ -141,3 +152,22 @@ class AutonomyMujoco(unittest.TestCase):
         self.assertTrue(sim.charger_contact)
         self.assertTrue(autonomy.sync_dock_contact(sim)["on_charger"])
         self.assertTrue(sim.step(20).lift_in_pos)
+
+    def test_vector_2_observe_markers_and_docking_use_v2_camera_spec(self) -> None:
+        sim_obs = autonomy.make_dock_sim(start_xy_mm=(0.0, 0.0), heading_deg=180.0, head_deg=4.0, lift_mm=32.0, model="vector_2")
+        obs_auto = autonomy.observe_markers(sim_obs)
+        self.assertIsNotNone(obs_auto["charger"])
+        assert obs_auto["charger"] is not None
+        self.assertLess(abs(obs_auto["charger"]["lip_x"] - (-120.0)), 4.0)
+        self.assertLess(abs(obs_auto["charger"]["lip_y"]), 4.0)
+        obs_v2 = autonomy.observe_markers(sim_obs, spec=autonomy.load_camera_spec(model="vector_2"))
+        obs_v1 = autonomy.observe_markers(sim_obs, spec=autonomy.load_camera_spec(model="vector_1"))
+        self.assertEqual(obs_auto, obs_v2)
+        self.assertNotEqual(obs_auto, obs_v1)
+        sim_dock = autonomy.make_dock_sim(start_docked=True, model="vector_2")
+        ctrl = autonomy.DockingExplorer(sim_dock)
+        self.assertEqual(ctrl.spec["width_px"], 800)
+        self.assertAlmostEqual(ctrl.spec["rgb_pitch_up_deg"], 4.15, places=6)
+        self.assertEqual(ctrl.undock(), "completed")
+        self.assertEqual(ctrl.dock(55.0)["result"], "completed")
+        self.assertTrue(autonomy.sync_dock_contact(sim_dock)["on_charger"])
