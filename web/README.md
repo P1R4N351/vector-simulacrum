@@ -134,7 +134,7 @@ In addition to `drive_straight`, `turn_in_place`, `set_head_angle`,
 `set_lift_height`, `set_wheel_motors`, `stop_all_motors`, `request_control`,
 and `wait`, `robot` exposes `drive_off_charger`, `explore`,
 `dock_with_charger`, `nomad_capture_goal`, `nomad_explore`,
-`nomad_navigate`, `rescue_patient`, and `reset_rescue` (listed under "Robot calls" in the tab).
+`nomad_navigate`, `rescue_patient`, `reset_rescue`, `recognize_distress`, and `handoff_rescue` (listed under "Robot calls" in the tab).
 
 ```js
 const drove = await robot.drive_straight(120, 80);   // mm, mm/s
@@ -422,7 +422,7 @@ Open `?env=rescue` (or click **Rescue scene** in **Controls**) to load the canon
 
 - **Controls & HUD:** **Run rescue macro**, **Direct rescue** (when a free cube is present), **Patient: right|left**, and **Table scene** switch and run scenarios directly; status chips and readouts display `PATIENT SIDEWAYS` / `PATIENT UPRIGHT`, patient tilt & side, active rescue stage, and rescuer contact clearance.
 - **3D & MiniMap overlays:** Active rescuer-fork contact renders as an orange marker in the scene (excluded from the robot camera's layer), and the MiniMap overlays the free cube plus the patient pose (amber while sideways, cyan once upright).
-- **Program API & tests:** `await robot.rescue_patient(mode?)` and `await robot.reset_rescue(side?, mode?)` drive the macro inside **Program** (see example **Rescue fallen Vector**), verified in [rescue.test.js](test/rescue.test.js) and [mutate.mjs](test/mutate.mjs).
+- **Program API & tests:** `await robot.rescue_patient(mode?)`, `await robot.reset_rescue(side?, mode?)` (`side`: `"right"`, `"left"`, or `"upright"`), `await robot.recognize_distress()`, and `await robot.handoff_rescue(scan_if_needed?)` drive vision-based companion recognition and righting inside **Program** (see example **Rescue fallen Vector**), verified in [rescue.test.js](test/rescue.test.js) and [mutate.mjs](test/mutate.mjs).
 
 To use the measured shelf cube with the free scene, open
 `?cube=free&cubeSensor=unit3`. This selects its chip scale, noise and word format

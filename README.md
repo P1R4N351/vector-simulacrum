@@ -63,6 +63,7 @@ values, ranked" below).
 | `simulacrum/training.py` | PPO with `rsl_rl`, ONNX export, the parity recording |
 | `simulacrum/onnx_policy.py` | Runs an exported policy with `onnxruntime` only |
 | `simulacrum/nomad_cam.py`, `nomad_model.py`, `nomad_onnx.py`, `nomad.py` | Goal-Masked NoMaD visual diffusion policy (`64x36` calibrated `head_cam` renderer, Transformer + FiLM 1D U-Net + DDIM sampler, `TopologicalGraph`, closed-loop explorer/navigator) |
+| `simulacrum/rescue.py` | Two-robot distress recognition (`head_cam` 3-hypothesis ray-bundle PnP with obstacle occlusion), pose-invariant righting (`direct` and `cube` modes), and `handoff_rescue()` with stage failure attribution |
 | `cube_firmware/` | Cortex-M0 Thumb mean-per-tick cube app (`tick_avg.s`, `tick_avg.c`), XXTEA DFU tool (`dfu.py`), ARMv6-M interpreter (`thumb.py`), and `mutate_tick.py` |
 | `hardware/` | Host-side recording and capture tools (`record_barriered.py`, `record_listen.py`, `hold_cube.py`, `cube_accel.py`, `capture_peers.py`, `save_capture.py`, `board_echo.py`, `play_board_probe.py`). **Nothing here connects to or runs against a robot automatically** |
 | `web/` | Browser MuJoCo 4.0.1 WebAssembly + Three.js simulator, Program tab, WireOS relay, NoMaD visual navigation, two-robot righting rescue macro, Node tests, and mutation suite (`web/README.md`) |

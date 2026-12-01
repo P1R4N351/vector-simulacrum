@@ -117,6 +117,9 @@ const ARMS = [
   { name: "rescue: stage A never releases cube carry weld", file: "src/sim/rescue.js", old: "data.eq_active[this._carryWeld] = 0;\n        ctx.releasedAtS = data.time;", new: "data.eq_active[this._carryWeld] = 1;\n        ctx.releasedAtS = data.time;", mustFail: true },
   { name: "rescue: stage C lever never raises fork", file: "src/sim/rescue.js", old: "const rise = clamp((elapsed - 0.09) / 0.23, 0, 1);", new: "const rise = 0;", mustFail: true },
   { name: "calm mode publishes live IMU every tick", file: "src/sim/robot.js", old: "const [accel, gyro] = this.calmMode ? this._bodyImu : this._imu();", new: "const [accel, gyro] = this._imu();", mustFail: true },
+  { name: "rescue: recognizeDistress flags upright robot as needing rescue", file: "src/sim/rescue.js", old: 'const needsRescue = sideLabel === "right" || sideLabel === "left";', new: "const needsRescue = true;", mustFail: true },
+  { name: "rescue: recognizeDistress skips obstacle ray occlusion check", file: "src/sim/rescue.js", old: "if (hit >= 0 && hit < dist - 0.015) continue;", new: "if (hit < -999) continue;", mustFail: true },
+  { name: "rescue: _buildWaypoints drops canonical pre-waypoint", file: "src/sim/rescue.js", old: "    const tail = [\n      { wp: toW(appL[0] + 0.02, -0.15 * side), yaw: wrapRad(frameYawRad) },\n      { wp: toW(appL[0], appL[1]), yaw: wrapRad(frameYawRad + yaw) },\n    ];", new: "    const tail = [{ wp: toW(appL[0], appL[1]), yaw: wrapRad(frameYawRad + yaw) }];", mustFail: true },
 ];
 
 function makeCopy() {

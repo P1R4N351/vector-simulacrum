@@ -60,6 +60,27 @@ function withExcludedRobotContacts(xml) {
   return xml.replace("</mujoco>", block);
 }
 
+function withObstacles(xml, boxesMm) {
+  const tags = boxesMm.map(([x, y, z, sx, sy, sz], i) => (
+    `    <geom name="obstacle_${i}" type="box" pos="${(x / 1000).toFixed(4)} ${(y / 1000).toFixed(4)} ${(z / 1000).toFixed(4)}" ` +
+    `size="${(sx / 2000).toFixed(4)} ${(sy / 2000).toFixed(4)} ${(sz / 2000).toFixed(4)}" rgba="0.5 0.5 0.5 1" contype="1" conaffinity="3"/>`
+  ));
+  assert.ok(xml.includes("<worldbody>"), "expected opening <worldbody> tag");
+  return xml.replace("<worldbody>", `<worldbody>\n${tags.join("\n")}`);
+}
+
+function wrapDeg(angleDeg) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return (Math.atan2(Math.sin(rad), Math.cos(rad)) * 180) / Math.PI;
+}
+
+function runHandoffAction(sim, scanIfNeeded = true) {
+  assert.equal(sim.handoffRescue(scanIfNeeded), true, "handoffRescue was refused");
+  for (let tick = 0; tick < 16000 && sim.actionRunning; tick++) sim.stepAction();
+  assert.equal(sim.actionRunning, false, "handoff action timed out within tick bound");
+  return { ...sim.lastAction };
+}
+
 class ThreadWorker {
   constructor() {
     this.onmessage = null;
@@ -200,6 +221,122 @@ test("Program rescue example completes in rescue scene and rescue_patient fails 
 
   const single = await makeSim("robot", "vector.xml");
   const errRun = await runProgram(single, "await robot.rescue_patient();\n");
+  assert.equal(errRun.status, "failed");
+  assert.match(errRun.log.at(-1).text, /\?env=rescue/);
+});
+
+test("recognizeDistress classifies tipped, upright, v2, partially occluded, wall-occluded, and out-of-FOV poses", async () => {
+  const cases = [
+    ["robot", "right", [60, -30], 25, [-200, 0], -10],
+    ["robot", "left", [40, 20], -35, [-200, 0], 8],
+    ["robot", "upright", [50, 10], 40, [-200, 0], 5],
+    ["vector2", "right", [55, -15], 15, [-210, 10], -5],
+    ["vector2", "upright", [45, 0], -25, [-210, 0], 0],
+  ];
+  for (const [dir, side, patXy, patYaw, resXy, resYaw] of cases) {
+    const sim = await makeSim(dir, "vector-rescue.xml");
+    assert.equal(sim.placeRescuePoses({ side, patientXyMm: patXy, frameYawDeg: patYaw, rescuerXyMm: resXy, rescuerYawDeg: resYaw }), true);
+    const obs = sim.recognizeDistress();
+    assert.equal(obs.detected, true, JSON.stringify({ dir, side, obs }));
+    assert.equal(obs.side, side);
+    assert.equal(obs.needs_rescue, side === "right" || side === "left");
+    assert.ok(Math.hypot(obs.x_mm - patXy[0], obs.y_mm - patXy[1]) < 3.0);
+    assert.ok(Math.abs(wrapDeg(obs.frame_yaw_deg - patYaw)) < 2.5);
+  }
+
+  const mj = await mujoco();
+  const partSim = new VectorSim(mj, {
+    xml: withObstacles(readText("public/robot/vector-rescue.xml"), [[10, 28, 40, 20, 20, 40]]),
+    values: v1Model.values, derived: v1Model.derived, camera: v1Model.camera, controlLevel: CONTROL_DEFAULT, noiseSeed: 1,
+  });
+  activeSims.push(partSim);
+  assert.equal(partSim.placeRescuePoses({ side: "right", patientXyMm: [50, 0], frameYawDeg: 20, rescuerXyMm: [-210, 0], rescuerYawDeg: 0 }), true);
+  const obsPart = partSim.recognizeDistress();
+  assert.equal(obsPart.detected, true);
+  assert.equal(obsPart.side, "right");
+  assert.equal(obsPart.needs_rescue, true);
+  assert.ok(Math.hypot(obsPart.x_mm - 50, obsPart.y_mm) < 4.0);
+
+  const wallSim = new VectorSim(mj, {
+    xml: withObstacles(readText("public/robot/vector-rescue.xml"), [[-80, 0, 40, 20, 200, 80]]),
+    values: v1Model.values, derived: v1Model.derived, camera: v1Model.camera, controlLevel: CONTROL_DEFAULT, noiseSeed: 1,
+  });
+  activeSims.push(wallSim);
+  assert.equal(wallSim.placeRescuePoses({ side: "right", patientXyMm: [50, 0], frameYawDeg: 0, rescuerXyMm: [-200, 0], rescuerYawDeg: 0 }), true);
+  const obsWall = wallSim.recognizeDistress();
+  assert.equal(obsWall.detected, false);
+  assert.equal(obsWall.needs_rescue, false);
+
+  const awaySim = await makeSim("robot", "vector-rescue.xml");
+  assert.equal(awaySim.placeRescuePoses({ side: "left", patientXyMm: [50, 0], frameYawDeg: 0, rescuerXyMm: [-160, 0], rescuerYawDeg: 180 }), true);
+  const obsAway = awaySim.recognizeDistress();
+  assert.equal(obsAway.detected, false);
+  assert.equal(obsAway.needs_rescue, false);
+});
+
+test("handoffRescue succeeds from held-out quadrants, scans out-of-FOV, ignores upright, and attributes alignment_miss", async () => {
+  const heldOut = [
+    ["right", [40, -30], 30, [-180, 50], -20],
+    ["left", [-30, 40], -40, [170, -60], 150],
+    ["right", [-20, -20], 110, [150, 140], -135],
+    ["left", [30, 20], -125, [-160, -140], -140],
+  ];
+  let scanUsed = false;
+  for (const [side, patXy, patYaw, resXy, resYaw] of heldOut) {
+    const sim = await makeSim("robot", "vector-rescue.xml");
+    assert.equal(sim.placeRescuePoses({ side, patientXyMm: patXy, frameYawDeg: patYaw, rescuerXyMm: resXy, rescuerYawDeg: resYaw }), true);
+    const out = runHandoffAction(sim, true);
+    assert.equal(out.outcome, "succeeded", JSON.stringify(out));
+    assert.equal(out.succeeded, true);
+    assert.equal(out.attempted_rescue, true);
+    assert.equal(out.stage_failure, null);
+    assert.ok(out.final_tilt_deg < 5.0);
+    assert.equal(out.rescuer_clear, true);
+    if (out.scan_steps > 0) scanUsed = true;
+  }
+  assert.equal(scanUsed, true, "expected at least one out-of-FOV pose to trigger scan");
+
+  const up = await makeSim("robot", "vector-rescue.xml");
+  assert.equal(up.placeRescuePoses({ side: "upright", patientXyMm: [50, 0], frameYawDeg: 15, rescuerXyMm: [-190, 0], rescuerYawDeg: 0 }), true);
+  const outUp = runHandoffAction(up, true);
+  assert.equal(outUp.outcome, "upright_ignored");
+  assert.equal(outUp.attempted_rescue, false);
+  assert.equal(outUp.succeeded, false);
+  assert.equal(outUp.stage_failure, null);
+  assert.ok(up.rescueSnapshot().patientTiltDeg < 2.0);
+
+  const excSim = new VectorSim(await mujoco(), {
+    xml: withExcludedRobotContacts(readText("public/robot/vector-rescue.xml")),
+    values: v1Model.values, derived: v1Model.derived, camera: v1Model.camera, controlLevel: CONTROL_DEFAULT, noiseSeed: 1,
+  });
+  activeSims.push(excSim);
+  assert.equal(excSim.placeRescuePoses({ side: "right", patientXyMm: [0, 0], frameYawDeg: 0, rescuerXyMm: [-200, 0], rescuerYawDeg: 0 }), true);
+  const outExc = runHandoffAction(excSim, false);
+  assert.equal(outExc.outcome, "failed");
+  assert.equal(outExc.attempted_rescue, true);
+  assert.equal(outExc.stage_failure, "alignment_miss");
+});
+
+test("Program recognize_distress and handoff_rescue complete in rescue scene and fail cleanly on single robot", async () => {
+  const sim = await makeSim("robot", "vector-rescue.xml");
+  const run = await runProgram(sim, `
+    await robot.reset_rescue("upright", "direct");
+    const up = await robot.recognize_distress();
+    const ig = await robot.handoff_rescue(false);
+    await robot.reset_rescue("left", "direct");
+    const obs = await robot.recognize_distress();
+    const hf = await robot.handoff_rescue(true);
+    print("up:", up.side, up.needs_rescue, ig.outcome);
+    print("left:", obs.side, obs.needs_rescue, hf.outcome, hf.rescuer_clear);
+  `);
+  assert.equal(run.status, "finished", JSON.stringify(run.log));
+  assert.deepEqual(run.prints, [
+    "up: upright false upright_ignored",
+    "left: left true succeeded true",
+  ]);
+
+  const single = await makeSim("robot", "vector.xml");
+  const errRun = await runProgram(single, "await robot.handoff_rescue(true);\n");
   assert.equal(errRun.status, "failed");
   assert.match(errRun.log.at(-1).text, /\?env=rescue/);
 });
