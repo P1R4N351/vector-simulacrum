@@ -134,3 +134,10 @@ class AutonomyMujoco(unittest.TestCase):
                 released_tick = tick
                 break
         self.assertIsNotNone(released_tick)
+
+    def test_make_dock_sim_accepts_vector_2_model(self) -> None:
+        sim = autonomy.make_dock_sim(start_docked=True, model="vector_2")
+        self.assertEqual(sim.v["camera_resolution_px"], [800, 600])
+        self.assertTrue(sim.charger_contact)
+        self.assertTrue(autonomy.sync_dock_contact(sim)["on_charger"])
+        self.assertTrue(sim.step(20).lift_in_pos)

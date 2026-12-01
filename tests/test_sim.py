@@ -12,6 +12,7 @@ Tolerances, under nominal parameters:
 
 from __future__ import annotations
 
+import csv
 import math
 import unittest
 
@@ -308,6 +309,47 @@ class Servos(unittest.TestCase):
         self.assertTrue(sim.step(round(0.5 / sim.dt)).lift_in_pos)
         sim.command_lift_height(32)
         self.assertFalse(sim.step(sim._state_ticks).lift_in_pos)
+
+    def test_set_lift_height_honors_settled_five_mm_tolerance(self) -> None:
+        sim = _quiet_sim()
+        self.assertEqual(sim.set_lift_height(62.0).result, robot.RESULT_COMPLETED)
+        sim.advance(0.5)
+        self.assertTrue(sim.state.lift_in_pos)
+        settled_mm = sim.state.lift_height_mm
+        target0 = sim._lift_target
+        for delta in (4.9, -4.9):
+            res = sim.set_lift_height(settled_mm + delta)
+            self.assertEqual(res.result, robot.RESULT_COMPLETED)
+            self.assertEqual(res.ticks, 0)
+            self.assertEqual(sim._lift_target, target0)
+            self.assertTrue(sim.state.lift_in_pos)
+        self.assertTrue(sim.command_lift_height(settled_mm + 3.0))
+        self.assertNotEqual(sim._lift_target, target0)
+        self.assertEqual(sim.set_lift_height(62.0).result, robot.RESULT_COMPLETED)
+        sim.advance(0.5)
+        settled_mm = sim.state.lift_height_mm
+        res = sim.set_lift_height(settled_mm + 5.1)
+        self.assertEqual(res.result, robot.RESULT_COMPLETED)
+        self.assertGreater(res.ticks, 0)
+        self.assertGreater(sim.state.lift_height_mm, settled_mm + 3.0)
+        self.assertEqual(sim.set_lift_height(32.0).result, robot.RESULT_COMPLETED)
+        sim.advance(0.5)
+        clamped = sim.set_lift_height(5.0)
+        self.assertEqual(clamped.result, robot.RESULT_COMPLETED)
+        self.assertEqual(clamped.ticks, 0)
+
+    def test_set_lift_height_matches_physical_deadband_csv(self) -> None:
+        csv_path = _common.ROOT / "evidence/workshop-mechanisms-20261130/lift-deadband.csv"
+        with csv_path.open("r", encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(len(rows), 16)
+        v2 = params.values(params.load(model="vector_2"), {"settle_time_ms": 0})
+        for row in rows:
+            sim = VectorSim(values=v2, head_deg=0.0, lift_mm=float(row["base_actual_mm"]), noise_seed=0)
+            self.assertTrue(sim.state.lift_in_pos, row)
+            res = sim.set_lift_height(float(row["target_mm"]))
+            self.assertEqual(res.result, robot.RESULT_COMPLETED, row)
+            self.assertEqual(res.ticks > 0, int(row["moved"]) == 1, row)
 
     def test_head_duration_applies_to_one_action(self) -> None:
         sim = VectorSim()

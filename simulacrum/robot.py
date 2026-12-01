@@ -1022,9 +1022,14 @@ class VectorSim:
     def set_lift_height(self, height_mm: float, speed_radps: Optional[float] = None, duration_s: float = 0.0) -> ActionResult:
         """Raise or lower the lift; the height is clamped to the robot's range."""
         assert math.isfinite(height_mm), "bad lift height"
+        assert math.isfinite(duration_s) and duration_s >= 0.0, "bad lift duration"
         if not self.has_control:
             return ActionResult(RESULT_NO_CONTROL, 0.0, 0.0, 0)
         v = self.v
+        requested_mm = _clamp(height_mm, v["lift_height_min_mm"], v["lift_height_max_mm"])
+        # Stock MoveLiftToHeightAction skips retargeting when settled within 5 mm of the requested height.
+        if self._lift_in_pos and abs(requested_mm - self.state.lift_height_mm) < 5.0:
+            return ActionResult(RESULT_COMPLETED, 0.0, 0.0, 0)
         self._start_lift(height_mm, speed_radps, duration_s)
         target = self._lift_target
         read = lambda: float(self.data.qpos[self._q["lift"]])

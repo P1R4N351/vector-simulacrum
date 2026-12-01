@@ -825,6 +825,16 @@ ARMS: Tuple[Tuple[str, str, str, str, Tuple[str, ...], bool], ...] = (
      'self._odom_yaw_offset = math.atan2(charger["out_y"], charger["out_x"]) - self._yaw()',
      "self._odom_yaw_offset = 0.0",
      (TS + "SensorAndDockParity.test_localize_on_charger_snaps_reported_pose_without_moving_physics",), True),
+    ("set_lift_height drops settled 5 mm tolerance", R,
+     "        if self._lift_in_pos and abs(requested_mm - self.state.lift_height_mm) < 5.0:\n"
+     "            return ActionResult(RESULT_COMPLETED, 0.0, 0.0, 0)\n",
+     "",
+     (TS + "Servos.test_set_lift_height_honors_settled_five_mm_tolerance",
+      TS + "Servos.test_set_lift_height_matches_physical_deadband_csv"), True),
+    ("make_dock_sim ignores model argument", "simulacrum/autonomy.py",
+     "    v = params.values(params.load(model=model))\n",
+     "    v = params.values(params.load())\n",
+     ("test_autonomy.AutonomyMujoco.test_make_dock_sim_accepts_vector_2_model",), True),
 )
 NEUTRAL =("docstring reworded", R, '"""A simulated Vector on a table. One instance is one robot and one scene."""',
            '"""A simulated Vector on a table: one instance is one robot and one scene."""')
