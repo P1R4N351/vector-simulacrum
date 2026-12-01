@@ -217,8 +217,16 @@ class VectorSim:
         self._dof = {n: int(m.jnt_dofadr[joint(n + "_joint")]) for n in ("wheel_fl", "wheel_fr", "head", "lift")}
         self._wheel_q = [int(m.jnt_qposadr[joint(n + "_joint")]) for n in ("wheel_fl", "wheel_fr")]
         self._act = {n: act(n) for n in ("left_wheel", "right_wheel", "head", "lift")}
+        self._patient_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "patient_chassis")
+        self._rescue_ctrl: Optional[Dict[str, float]] = None
+        if self._patient_body >= 0:
+            self._rescue_act = {
+                n: act(n) for n in ("patient_left_wheel", "patient_right_wheel", "patient_head", "patient_lift")
+            }
+            assert all(a >= 0 for a in self._rescue_act.values()), "patient actuator missing from the model"
+        expected_nu = 8 if self._patient_body >= 0 else 4
         assert all(a >= 0 for a in self._act.values()), "actuator missing from the model"
-        assert m.nu == 4 and len(self._cliff_adr) == 4, "model shape differs from the layer's"
+        assert m.nu == expected_nu and len(self._cliff_adr) == 4, "model shape differs from the layer's"
 
     def _init_commands(self) -> None:
         v = self.v
@@ -754,6 +762,22 @@ class VectorSim:
         elif (self.tick - self._lift_in_tolerance_since) * self.dt > 0.100:
             self._lift_in_pos = True
 
+    def _apply_rescue_ctrl(self, rc: Dict[str, float]) -> None:
+        """Apply direct rescue macro actuator targets for rescuer and patient."""
+        assert self._patient_body >= 0 and self.model.nu == 8, "rescue control requires 8-actuator rescue scene"
+        assert math.isfinite(rc["left"]) and math.isfinite(rc["right"]), "bad rescue wheel drive"
+        ctrl = self.data.ctrl
+        ctrl[self._act["left_wheel"]] = float(rc["left"])
+        ctrl[self._act["right_wheel"]] = float(rc["right"])
+        ctrl[self._act["head"]] = 0.0
+        ctrl[self._act["lift"]] = float(rc["lift"])
+        ctrl[self._rescue_act["patient_left_wheel"]] = 0.0
+        ctrl[self._rescue_act["patient_right_wheel"]] = 0.0
+        ctrl[self._rescue_act["patient_head"]] = 0.0
+        ctrl[self._rescue_act["patient_lift"]] = float(rc["patient_lift"])
+        noload = float(self.v["tread_noload_speed_mmps"])
+        self._applied = [float(rc["left"]) * noload, float(rc["right"]) * noload]
+
     def _tick_once(self) -> None:
         drive = (self._wheel_speeds() if self.v["encoder_tread_direction_sensed"] else
                  (self.data.ctrl[self._act["left_wheel"]], self.data.ctrl[self._act["right_wheel"]]))
@@ -763,9 +787,12 @@ class VectorSim:
         self._sample_imu()
         accel, _ = self._imu()
         self.hazards.update(self.cliff_ranges_mm(), math.sqrt(sum(a * a for a in accel)))
-        self._maybe_react()
-        self._ramp_commands()
-        self._write_controls()
+        if self._rescue_ctrl is not None:
+            self._apply_rescue_ctrl(self._rescue_ctrl)
+        else:
+            self._maybe_react()
+            self._ramp_commands()
+            self._write_controls()
         before = self.pose_mm() if self.charger_contact else None
         self._physics_step()
         if before is not None:

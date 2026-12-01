@@ -847,6 +847,19 @@ ARMS: Tuple[Tuple[str, str, str, str, Tuple[str, ...], bool], ...] = (
      "    cam_spec = spec or autonomy.load_camera_spec(values=sim.v)\n",
      "    cam_spec = spec or autonomy.load_camera_spec()\n",
      ("test_nomad.NomadCameraAndOnnx.test_head_cam_auto_selects_vector_2_camera_spec",), True),
+    ("recognize_distress flags upright robot as needing rescue", "simulacrum/rescue.py",
+     '    needs_rescue = side_label in ("right", "left")\n',
+     "    needs_rescue = True\n",
+     ("test_rescue.RescueRecognitionAndHandoffMujoco.test_recognize_distress_across_tipped_upright_occluded_and_v2_views",), True),
+    ("recognize_distress skips obstacle ray occlusion check", "simulacrum/rescue.py",
+     "        if hit >= 0.0 and hit < dist - 0.015:\n",
+     "        if False:\n",
+     ("test_rescue.RescueRecognitionAndHandoffMujoco.test_recognize_distress_across_tipped_upright_occluded_and_v2_views",), True),
+    ("rescue _build_waypoints drops canonical pre-waypoint", "simulacrum/rescue.py",
+     "        tail = [(to_w(app_l[0] + 0.02, -0.15 * side), _wrap(frame_yaw_rad)),\n"
+     "                (to_w(app_l[0], app_l[1]), _wrap(frame_yaw_rad + yaw_loc))]\n",
+     "        tail = [(to_w(app_l[0], app_l[1]), _wrap(frame_yaw_rad + yaw_loc))]\n",
+     ("test_rescue.RescueRecognitionAndHandoffMujoco.test_handoff_rescue_succeeds_from_held_out_quadrants_scans_and_attributes_failures",), True),
 )
 NEUTRAL =("docstring reworded", R, '"""A simulated Vector on a table. One instance is one robot and one scene."""',
            '"""A simulated Vector on a table: one instance is one robot and one scene."""')
