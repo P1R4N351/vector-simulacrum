@@ -727,9 +727,10 @@ def _set_group_masks(body: ET.Element, contype: str, conaffinity: str) -> None:
             geom.set("conaffinity", conaffinity)
 
 
-def build_rescue_mjcf(v: Dict[str, Any], with_cube: bool = True, exclude_robot_contacts: bool = False) -> str:
+def build_rescue_mjcf(v: Dict[str, Any], with_cube: bool = True, exclude_robot_contacts: bool = False,
+                      obstacles: Sequence[Sequence[float]] = ()) -> str:
     """Build a canonical two-robot (rescuer + patient_) MJCF scene on the open table."""
-    root = ET.fromstring(build_mjcf(v, (), cube="free" if with_cube else None))
+    root = ET.fromstring(build_mjcf(v, obstacles, cube="free" if with_cube else None))
     world = root.find("worldbody")
     assert world is not None, "missing worldbody in base MJCF"
     rescuer = world.find("body[@name='chassis']")
