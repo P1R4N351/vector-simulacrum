@@ -335,12 +335,12 @@ def _place_docked(sim: Any, head_deg: float, lift_mm: float) -> None:
 
 def make_dock_sim(start_xy_mm: Tuple[float, float] = (0.0, 0.0), heading_deg: float = 0.0,
                   head_deg: float = 4.0, lift_mm: float = 32.0, start_docked: bool = False,
-                  noise_seed: int = 1, calm_mode: bool = False) -> Any:
+                  noise_seed: int = 1, calm_mode: bool = False, model: str = "vector_1") -> Any:
     """Instantiate Python VectorSim on the free-cube + charger-dock table scene."""
     import mujoco
     from .robot import VectorSim
 
-    v = params.values(params.load())
+    v = params.values(params.load(model=model))
     xml = mjcf.build_mjcf(v, (), cube="free", dock="scene")
     sim = VectorSim(values=v, noise_seed=noise_seed, calm_mode=calm_mode)
     sim.model = mujoco.MjModel.from_xml_string(xml)
