@@ -1,0 +1,3 @@
+phase,cmd_mmps,lift_mm,dur_s,stop_reason,phys_mounted,phys_odo_mm,zed_dx_mm,phys_pitch_min_deg,phys_pitch_end_deg,sim_mounted,sim_dx_mm,sim_pitch_end_deg
+climb_35_l32,-35,32,2.31,yaw_guard,0,-64.1,-13.1,-13.79,-12.90,1,-84.5,-8.43
+climb_35_l48,-35,48,2.27,cliff_detected,0,-62.4,+nan,-13.66,-13.02,1,-84.3,-8.44
