@@ -162,7 +162,7 @@ def _shade_dock(origin: np.ndarray, dirs_w: np.ndarray, sim: Any,
 def render_head_cam_rgb(sim: Any, spec: Optional[Dict[str, Any]] = None) -> np.ndarray:
     """Render calibrated 64x36 uint8 RGB observation from Vector head_cam."""
     assert sim is not None, "sim must not be None"
-    cam_spec = spec or autonomy.load_camera_spec()
+    cam_spec = spec or autonomy.load_camera_spec(values=sim.v)
     rays = _camera_rays_world(sim, cam_spec)
     assert rays is not None, "head_cam missing from model"
     origin, dirs_w = rays

@@ -835,6 +835,18 @@ ARMS: Tuple[Tuple[str, str, str, str, Tuple[str, ...], bool], ...] = (
      "    v = params.values(params.load(model=model))\n",
      "    v = params.values(params.load())\n",
      ("test_autonomy.AutonomyMujoco.test_make_dock_sim_accepts_vector_2_model",), True),
+    ("load_camera_spec ignores Vector 2.0 calibration", "simulacrum/autonomy.py",
+     '    cal_name = "camera_calibration_vector2.json" if res == (800, 600) else "camera_calibration.json"\n',
+     '    cal_name = "camera_calibration.json"\n',
+     ("test_autonomy.NavMapUnit.test_load_camera_spec_switches_by_model_and_values",), False),
+    ("observe_markers ignores sim camera values", "simulacrum/autonomy.py",
+     "    spec = spec or load_camera_spec(values=sim.v)\n",
+     "    spec = spec or load_camera_spec()\n",
+     ("test_autonomy.AutonomyMujoco.test_vector_2_observe_markers_and_docking_use_v2_camera_spec",), True),
+    ("render_head_cam_rgb ignores sim camera values", "simulacrum/nomad_cam.py",
+     "    cam_spec = spec or autonomy.load_camera_spec(values=sim.v)\n",
+     "    cam_spec = spec or autonomy.load_camera_spec()\n",
+     ("test_nomad.NomadCameraAndOnnx.test_head_cam_auto_selects_vector_2_camera_spec",), True),
 )
 NEUTRAL =("docstring reworded", R, '"""A simulated Vector on a table. One instance is one robot and one scene."""',
            '"""A simulated Vector on a table: one instance is one robot and one scene."""')

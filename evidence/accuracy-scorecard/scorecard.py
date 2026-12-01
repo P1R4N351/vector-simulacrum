@@ -15,7 +15,7 @@ ROOT = HERE.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from simulacrum import autonomy, imu_fit, params, recording, replay, wheelstand
+from simulacrum import autonomy, imu_fit, params, recording, replay, robot, wheelstand
 
 GRAVITY_MMPS2 = 9806.65
 
@@ -176,11 +176,41 @@ def score_cube_impacts() -> List[Dict[str, Any]]:
     ]
 
 
+def score_vector2_workshop() -> List[Dict[str, Any]]:
+    """Score held-out Vector 2.0 settled lift deadband (live replay) and 100-320 mm/s spin envelope."""
+    ld = _read_csv("evidence/workshop-mechanisms-20261130/lift-deadband.csv")
+    assert len(ld) == 16, f"expected 16 deadband trials, got {len(ld)}"
+    v2 = params.values(params.load(model="vector_2"), {"settle_time_ms": 0})
+    hits = 0
+    for r in ld:
+        sim = robot.VectorSim(values=v2, head_deg=0.0, lift_mm=float(r["base_actual_mm"]), noise_seed=0)
+        res = sim.set_lift_height(float(r["target_mm"]))
+        assert res.result == robot.RESULT_COMPLETED, f"deadband replay failed: {r}"
+        hits += int((res.ticks > 0) == (int(r["moved"]) == 1))
+    vs = _read_csv("evidence/workshop-mechanisms-20261130/v2-spin-envelope.csv")
+    assert len(vs) == 8, f"expected 8 v2 spins, got {len(vs)}"
+    g_errs = [abs(float(r["phys_gain_rad_per_m"]) - float(r["sim_gain_rad_per_m"])) / float(r["phys_gain_rad_per_m"]) for r in vs]
+    ceil = [r for r in vs if abs(float(r["cmd_mmps"])) >= 280.0]
+    c_errs = [abs(abs(float(r["phys_wdiff_mmps"])) - abs(float(r["sim_wdiff_mmps"]))) / abs(float(r["phys_wdiff_mmps"])) for r in ceil]
+    return [
+        _row("10_vector2_workshop", f"Vector 2.0 settled <5 mm lift deadband (n={len(ld)})", "held-out",
+             100.0 * hits / len(ld), "13/13 held <5 mm, 3/3 moved >=5 mm",
+             f"{hits}/{len(ld)} exact set_lift_height match", "workshop-mechanisms-20261130/lift-deadband.csv"),
+        _row("10_vector2_workshop", f"Vector 2.0 spin yaw gain (100-320 mm/s, n={len(vs)})", "held-out",
+             100.0 * (1.0 - statistics.mean(g_errs)), "11.34-11.63 rad/m", "11.23-11.81 rad/m",
+             "workshop-mechanisms-20261130/v2-spin-envelope.csv"),
+        _row("10_vector2_workshop", f"Vector 2.0 spin speed ceiling (±280/±320 mm/s, n={len(ceil)})", "held-out",
+             100.0 * (1.0 - statistics.mean(c_errs)), "475.2-481.6 mm/s wdiff", "482.6-483.2 mm/s wdiff",
+             "workshop-mechanisms-20261130/v2-spin-envelope.csv"),
+    ]
+
+
 def main() -> int:
     """Compute and write the unified verified accuracy scorecard CSV."""
     v1 = params.values(params.load(model="vector_1"))
     rows = score_straight_and_spins(v1) + score_joints_and_imu(v1) + score_tof_domains() + score_dock_and_wheelstand(v1)
     rows.extend(score_cube_impacts())
+    rows.extend(score_vector2_workshop())
     assert len(rows) >= 12, "incomplete scorecard"
     out_path = HERE / "scorecard.csv"
     with out_path.open("w", encoding="utf-8", newline="") as handle:

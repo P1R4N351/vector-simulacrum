@@ -115,6 +115,14 @@ class NomadCameraAndOnnx(unittest.TestCase):
         self.assertGreater(float(np.mean(np.abs(img_cube.astype(float) - img_away.astype(float)))), 1.5)
         self.assertTrue(np.all(img_lift[-7:, 8:-8, :] == np.array([52, 56, 64], dtype=np.uint8)))
 
+    def test_head_cam_auto_selects_vector_2_camera_spec(self) -> None:
+        sim_v2 = autonomy.make_dock_sim(start_xy_mm=(-30.0, 0.0), heading_deg=0.0, head_deg=4.0, lift_mm=32.0, model="vector_2")
+        img_auto = nomad_cam.render_head_cam_rgb(sim_v2)
+        img_v2 = nomad_cam.render_head_cam_rgb(sim_v2, spec=autonomy.load_camera_spec(model="vector_2"))
+        img_v1 = nomad_cam.render_head_cam_rgb(sim_v2, spec=autonomy.load_camera_spec(model="vector_1"))
+        self.assertTrue(np.array_equal(img_auto, img_v2))
+        self.assertFalse(np.array_equal(img_auto, img_v1))
+
     @unittest.skipUnless(_common.HAVE_TRAINING, _common.TRAINING_SKIP_REASON)
     def test_goal_mask_invariance_and_torch_onnx_parity(self) -> None:
         import torch
