@@ -4,6 +4,8 @@ import { gunzipSync } from "node:zlib";
 import { mujoco, readJson, readText } from "../../../web/test/helpers.js";
 import { VectorSim } from "../../../web/src/sim/robot.js";
 
+import { contactReader } from "./release-chip/compliance/contact_trace.mjs";
+
 const file = name => new URL(name, import.meta.url);
 const pickup = process.argv[2] === "pickup";
 const capture = gunzipSync(readFileSync(file(pickup ? "../R5/cube.csv.gz" : "S22B/cube.csv.gz"))).toString().trim().split(/\r?\n/).slice(1).map(line => line.split(",").map(Number));
@@ -21,6 +23,21 @@ const orientation = [w, gy/(2*w), -gx/(2*w), 0];
 const mj = await mujoco();
 const {values,derived} = readJson("public/robot/vector2/model.json");
 let xml = readText("public/robot/vector2/vector-free.xml");
+if (process.env.VECTOR_RELEASE_SCENE) {
+  if (!process.env.VECTOR_PACKET_CSV) throw new Error("alternate geometry requires packet output");
+  xml = readFileSync(process.env.VECTOR_RELEASE_SCENE, "utf8");
+}
+const rubberMs = process.env.VECTOR_RELEASE_RUBBER_MS;
+if (rubberMs !== undefined) {
+  const ms = Number(rubberMs);
+  if (![4, 8, 16].includes(ms) || !process.env.VECTOR_PACKET_CSV) throw new Error("unsupported impact sensitivity case");
+  let count = 0;
+  xml = xml.replace(/(<geom name="cube_rubber_[^"]+"[^>]*?solref=")\.008 1"/g, (_, prefix) => {
+    count++;
+    return prefix + (ms / 1000) + ' 1"';
+  });
+  if (count !== 8) throw new Error("expected eight rubber corners");
+}
 const probeMm = process.env.VECTOR_CUBE_PROBE_MM;
 if (probeMm !== undefined) {
   if (!process.env.VECTOR_PACKET_CSV) throw new Error("probe replay requires VECTOR_PACKET_CSV");
@@ -37,6 +54,20 @@ const sim = new VectorSim(mj,{values,derived,xml});
 const packetOutput = process.env.VECTOR_PACKET_CSV;
 const rotationSweep = process.argv.includes("--rotation-sweep");
 if (rotationSweep && !packetOutput) throw new Error("rotation sweep requires VECTOR_PACKET_CSV");
+const finePhase = process.argv.includes("--fine-phase");
+if (finePhase && (!rotationSweep || !process.argv.includes("--camera-midpoint") || !packetOutput)) throw new Error("fine phase requires midpoint packet replay");
+// Subdivide only the landing. The filter still observes the final raw sample at
+// each original 1 ms boundary, and the robot and cube app clocks stay fixed.
+const subdivisions = Number(process.env.VECTOR_LANDING_SUBSTEPS ?? 1);
+if (![1,2,4,8].includes(subdivisions) || (subdivisions > 1 && (!rotationSweep || !packetOutput))) {
+  throw new Error("unsupported landing timestep comparison");
+}
+const baseStep = sim.model.opt.timestep;
+const landingEngine = subdivisions === 1 ? mj : Object.assign(Object.create(mj), {
+  mj_step(model,data) {
+    for (let n=0; n<subdivisions; n++) mj.mj_step(model,data);
+  }
+});
 let angularStarts = [[0,0]];
 if (rotationSweep) {
   const sweep = [-4,-2,2,4].flatMap(rate => [[rate,0],[0,rate]]);
@@ -74,6 +105,20 @@ if (rotationSweep) {
   packets[0].push("omega_x_radps", "omega_y_radps");
   travel[0].push("omega_x_radps", "omega_y_radps");
 }
+const contactPath = process.env.VECTOR_RELEASE_CONTACT_CSV;
+const contactRows = [["phase_ms","after_release_ms","rubber_N","shell_N","other_N","raw_x_g","raw_y_g","raw_z_g"]];
+let activePhase = null;
+let releasedAt = 0;
+const reader = contactPath ? contactReader(mj, sim) : null;
+function traceSensor() {
+  if (!reader) return;
+  if (!rotationSweep || !process.argv.includes("--camera-midpoint")) throw new Error("contact trace requires midpoint replay");
+  const step = sim.cubeSensor.step.bind(sim.cubeSensor);
+  sim.cubeSensor.step = (time, xyz, stamp) => {
+    if (activePhase !== null) contactRows.push([activePhase, Math.round((time-releasedAt)*1e6)/1000, ...reader.sample(), ...xyz]);
+    return step(time, xyz, stamp);
+  };
+}
 function bottomCorners() {
   const rotation = sim.data.xmat, body = sim._cubeBody, pos = sim.data.xpos;
   return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y]) =>
@@ -85,9 +130,20 @@ function bottomCorners() {
 try {
   for (const [wx,wy] of angularStarts)
   for (const velocity of rotationSweep ? [-150] : [-150,-75,0,75,150])
-  for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=5) {
+  for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=(finePhase ? 1 : 5)) {
+    sim.mujoco = mj;
+    sim.model.opt.timestep = baseStep;
+    activePhase = null;
     sim.reset();
-    sim.tick((packetOutput ? 210 : 30)+phase/5);
+    traceSensor();
+    sim.tick((packetOutput ? 210 : 30)+Math.floor(phase/5));
+    // Complete the remaining 0–4 ms with production physics and sensor updates.
+    if (phase % 5) {
+      const steps = sim.d.substeps;
+      if (steps !== 5 || Math.abs(sim.model.opt.timestep-.001)>1e-10) throw new Error("expected 1 ms physics steps");
+      sim.d.substeps = phase % 5;
+      try { sim._physicsStep(); } finally { sim.d.substeps = steps; }
+    }
     if (packetOutput && !sim.cubeSensor.packet) throw new Error("cube sensor has not started");
     sim.data.qpos.set(orientation,q+3);
     mj.mj_forward(sim.model,sim.data);
@@ -109,6 +165,10 @@ try {
     const recordPose = step => {
       if (poseOutput && phase === 0) poses.push([wx,wy,step*5,...sim.data.qpos.slice(q,q+7)]);
     };
+    sim.model.opt.timestep = baseStep/subdivisions;
+    sim.mujoco = landingEngine;
+    releasedAt = sim.data.time;
+    activePhase = phase;
     recordPose(0);
     const initialXY = sim.data.qpos.slice(q,q+2);
     const initialCorners=bottomCorners();
@@ -149,7 +209,8 @@ try {
       }
     }
   }
-} finally { sim.dispose(); }
+} finally { reader?.dispose(); sim.dispose(); }
+if (contactPath) writeFileSync(contactPath,contactRows.map(r=>r.join(",")).join("\n")+"\n");
 if (poseOutput) writeFileSync(poseOutput, poses.map(r=>r.join(",")).join("\n")+"\n");
 if (packetOutput) writeFileSync(packetOutput, packets.map(row=>row.join(",")).join("\n")+"\n");
 else writeFileSync(file(pickup ? "browser-impact-slip-pickup.csv" : "browser-impact-slip.csv"),rows.map(r=>r.join(",")).join("\n")+"\n");

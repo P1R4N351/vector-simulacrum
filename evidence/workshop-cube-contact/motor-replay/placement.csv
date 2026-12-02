@@ -1,0 +1,6 @@
+forward_offset_mm,left_offset_mm,cube_rotation_deg,cube_dx_mm,cube_dy_mm,position_change_error_mm,final_orientation_error_deg
+0,0,90.004,0.743,37.237,11.416,2.474
+-2,0,90.004,0.615,35.45,9.643,2.462
+2,0,90.006,0.354,36.949,11.06,2.66
+0,-2,90.011,0.475,35.735,9.89,3.056
+0,2,90.006,0.71,35.757,9.963,2.674

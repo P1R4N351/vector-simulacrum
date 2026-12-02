@@ -1,0 +1,37 @@
+trial,start,partner_geom,cube_geom,scored_ticks,mean_vertical_N
+baseline,first,table,cube_rubber_0,160,0.12262500000122485
+baseline,first,table,cube_rubber_49,160,0.12262499999886153
+baseline,first,table,cube_rubber_79,160,0.12262500000114018
+baseline,first,table,cube_rubber_93,160,0.12262499999877449
+baseline,recent,table,cube_rubber_0,160,0.12262500000117979
+baseline,recent,table,cube_rubber_49,160,0.1226250000012091
+baseline,recent,table,cube_rubber_79,160,0.12262499999878831
+baseline,recent,table,cube_rubber_93,160,0.12262499999882001
+false carry,first,head_geom,cube_shell_39,1592,-0.012633644931451542
+false carry,first,head_geom,cube_shell_40,1592,-0.01277448872570278
+false carry,first,head_geom,cube_shell_42,1592,-0.012658216431772304
+false carry,first,head_geom,cube_shell_43,1592,-0.012358825995041203
+false carry,first,head_geom,cube_shell_45,1592,-0.012723046748129806
+false carry,first,fork_hook_0_left,cube_shell_34,1592,0.003051892230434867
+false carry,first,fork_hook_0_right,cube_shell_18,1592,0.0025602810234574788
+false carry,first,fork_hook_1_left,cube_shell_34,1592,0.22804038317204628
+false carry,first,fork_hook_1_right,cube_shell_18,1592,0.20961971348225744
+false carry,first,fork_hook_2_left,cube_shell_34,1592,0.020167541981280235
+false carry,first,fork_hook_2_right,cube_shell_18,1592,0.017039451202017226
+false carry,first,fork_hook_4_left,cube_shell_34,1592,-0.0013203678479754098
+false carry,first,fork_hook_4_right,cube_shell_18,1592,-0.0018132084397819428
+false carry,first,head_geom,cube_shell_50,1592,0.00958106908090672
+false carry,first,head_geom,cube_shell_51,1592,0.011888371368896396
+false carry,first,head_geom,cube_shell_56,1592,0.011956953952957046
+false carry,first,head_geom,cube_shell_63,1592,0.011921558944697808
+false carry,first,head_geom,cube_shell_89,1592,0.012055355517135671
+false carry,first,head_geom,cube_shell_94,1592,0.012509627806681122
+false carry,first,head_geom,cube_shell_95,1592,0.012525576817718357
+false carry,first,head_geom,cube_rubber_49,1592,-0.002298947781937571
+false carry,first,head_geom,cube_rubber_93,1592,-0.0012041311799625629
+false carry,first,fork_upright_right,cube_shell_18,1592,-5.2147153381701756e-05
+false carry,first,fork_upright_left,cube_shell_34,1592,-2.202328067756317e-05
+false carry,recent,table,cube_rubber_0,1592,0.1226249999977068
+false carry,recent,table,cube_rubber_49,1592,0.1226249999977351
+false carry,recent,table,cube_rubber_79,1592,0.12262500000226638
+false carry,recent,table,cube_rubber_93,1592,0.1226250000022925

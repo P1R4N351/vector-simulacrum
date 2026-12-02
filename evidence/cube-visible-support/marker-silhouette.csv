@@ -1,0 +1,17 @@
+calibration_faces,strip,n_rows,median_model_minus_photo_px,p10_px,p90_px
+front+side+top,upper pad,38,4.5,3.5,4.5
+front+side+top,upper rail,22,4.5,3.6,4.5
+front+side+top,lower rail,20,8.5,8.5,9.5
+front+side+top,lower pad,45,11.5,10.5,11.5
+front+side,upper pad,38,5.5,5.5,6.5
+front+side,upper rail,22,6.0,5.5,6.5
+front+side,lower rail,20,8.5,8.5,9.5
+front+side,lower pad,45,10.5,9.9,11.5
+front+top,upper pad,38,2.5,1.5,2.5
+front+top,upper rail,22,3.5,2.5,3.5
+front+top,lower rail,20,8.5,7.5,8.600000000000001
+front+top,lower pad,45,10.5,10.5,11.5
+side+top,upper pad,38,3.5,1.5,4.5
+side+top,upper rail,22,8.5,7.5,11.300000000000004
+side+top,lower rail,20,31.5,30.5,32.5
+side+top,lower pad,45,37.5,35.5,39.5

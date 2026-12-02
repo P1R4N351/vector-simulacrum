@@ -242,6 +242,10 @@ class SyntheticParts(WithSyntheticParts):
         # Centred across the robot, and its bottom and top where the table puts the crossbar's.
         self.assertAlmostEqual(lo[1] + hi[1], 0.0, delta=0.05)
         self.assertAlmostEqual(hi[1] - lo[1], 48.0, places=9)
+        # A tooth extending along positive bed Z must project ahead of its root.
+        landmarks = np.array([[0., 0., 0.], [0., 0., 2.]])
+        root, tip = pp.fork_in_wrist(self.v, landmarks)
+        np.testing.assert_allclose(tip - root, [2., 0., 0.])
         top = self.v["lift_xbar_top_wrt_wrist_mm"]
         self.assertAlmostEqual(lo[2], top - self.v["lift_xbar_height_mm"], delta=0.05)
         self.assertAlmostEqual(hi[2], top, delta=0.05)

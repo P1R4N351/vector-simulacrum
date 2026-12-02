@@ -71,7 +71,7 @@ STOCK_TREAD_DENSITY_G_CM3 = 1.10
 
 # The fork mesh's frame to the wrist frame, mm: the print-bed registration that experiments/righting/
 # printed_fork.py and web/src/game/printparts.js use for Dauler's forks7.stl (fitted there to the five
-# physical cube-push replays). Wrist x is -bed z, wrist y is -bed x, wrist z is bed y; the offsets follow.
+# physical cube-push replays). The installed tines face forward after a half-turn about wrist Z (opposed profile photos).
 FORK_BED_OFFSET_MM = (-26.52, -48.01, 36.79)
 
 
@@ -372,7 +372,7 @@ def fork_in_wrist(v: Dict[str, Any], tris: np.ndarray) -> np.ndarray:
     """forks7.stl's print-bed coordinates to the wrist frame (mm)."""
     ox, oy, oz = FORK_BED_OFFSET_MM
     x, y, z = tris[..., 0], tris[..., 1], tris[..., 2]
-    return np.stack((-z + v["lift_front_wrt_wrist_mm"] + ox, -x + oy,
+    return np.stack((z - v["lift_front_wrt_wrist_mm"] - ox, x - oy,
                      y + v["lift_xbar_top_wrt_wrist_mm"] - v["lift_xbar_height_mm"] + oz), axis=-1)
 
 
