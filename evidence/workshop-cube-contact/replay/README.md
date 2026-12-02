@@ -1,17 +1,8 @@
-# Free cube replay of the workshop roll
 
-The canonical first-generation free-cube scene misses the quarter-turn. In MuJoCo 4.0.1, replaying measured chassis odometry and lift and head encoders gives 2.9° final cube rotation and 8.0 mm horizontal displacement, compared with 91.0° and 26.1 mm from the last pre-command marker pose to the last observed pose in the physical roll. The previous physical report used the first observation *inside* the command as its reference, giving 90.5° and 26.0 mm.
+## What contacts the cube during the roll
 
-Moving the initial cube 2 mm closer or farther along Vector's forward axis gives 2.4° or 2.8° of final rotation. In another replay, integrating the lateral head gyro and adding the change in head encoder angle estimates the chassis pitch relative to its starting angle. Assuming the front rises about the rear ground point gives 2.0° and 11.4 mm. None of the four trajectories exceeds 10° of rotation during the roll. The missing quarter-turn is larger than the effects of the tested initial offsets and pitch approximation.
+The encoder reaches 91.8 mm about one second into the command. The simulated robot has no load-bearing cube contact during that initial raise. In the level replay the two front tread contact geoms first load the shell at 2.307 and 2.308 s. The fork crossbar first loads rubber at 3.159 s on the **downstroke**. Hook contacts first load shell at 3.388 s and rubber at 3.408 s. The final robot–cube contact is at 3.885 s, when the lift has fallen to about 35 mm. The physical robot reacquired the marker on its new face at 4.848 s. Its camera did not see the intervening contact.
 
-## Boundary conditions
+The imposed motion becomes mechanically inconsistent during the downstroke. At 3.484 s, a crossbar–shell pair penetrates 6.23 mm and the sum of the crossbar–shell normal loads reaches 388 N at that instant. These are solver reactions to forcing a chassis and linkage through the recorded positions. They cannot serve as estimates of motor torque or rubber friction. A force-limited replay should first check whether it can track the recorded path without this overlap before using the roll to fit contact parameters.
 
-The cube starts from the observed position and quaternion, settles for 250 ms, then moves freely under contact. The locked input is the robot's measured trajectory interpolated to the 1 ms solver tick. The level case uses the SDK horizontal pose in the model's front-axle reference frame. Robot chassis and head, lift and wrist joint positions and velocities are imposed each tick; the simulator advances contact and all cube degrees of freedom. The adjacent workshop objects and desk material were not surveyed. The unpowered cube's mass and center of mass are unmeasured; this baseline uses the production scene inertia. Odometry can slip at contact and the SDK timestamps are host receipt times. There is no independent view of which tooth contacted which edge. The diagnostic establishes a failure for these replay conditions; it does not isolate an erroneous friction coefficient or justify refitting one from this attempt.
-
-From the repository root with MuJoCo 4.0.1, NumPy and Matplotlib installed:
-
-```sh
-PYTHONPATH=. python evidence/workshop-cube-contact/replay/replay.py web/public/robot/vector-free.xml evidence/workshop-cube-contact/trace.csv
-```
-
-The last digit of each CSV filename is 1 for the gyro pitch sensitivity and 0 for the level runs. Each line gives time, net rotation, and horizontal distance from the settled start. The plot shows measurements only at actual marker observation times.
+The force trace records only loaded robot–cube pairs and omits ground reactions. At each 1 ms step, the script transforms each MuJoCo contact wrench into world coordinates with its sign chosen for the force on the cube. It groups by robot part and cube material; the signed gap is the most negative in that group. Unlisted steps have zero loaded robot–cube pairs. Rerunning replay.py also produces forces.csv and contact-forces.png. The baseline rotation and displacement match the original replay to the printed precision.
