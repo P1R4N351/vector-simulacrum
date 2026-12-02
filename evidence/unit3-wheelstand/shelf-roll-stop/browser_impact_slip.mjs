@@ -56,6 +56,18 @@ const rotationSweep = process.argv.includes("--rotation-sweep");
 if (rotationSweep && !packetOutput) throw new Error("rotation sweep requires VECTOR_PACKET_CSV");
 const finePhase = process.argv.includes("--fine-phase");
 if (finePhase && (!rotationSweep || !process.argv.includes("--camera-midpoint") || !packetOutput)) throw new Error("fine phase requires midpoint packet replay");
+// Subdivide only the landing. The filter still observes the final raw sample at
+// each original 1 ms boundary, and the robot and cube app clocks stay fixed.
+const subdivisions = Number(process.env.VECTOR_LANDING_SUBSTEPS ?? 1);
+if (![1,2,4,8].includes(subdivisions) || (subdivisions > 1 && (!rotationSweep || !packetOutput))) {
+  throw new Error("unsupported landing timestep comparison");
+}
+const baseStep = sim.model.opt.timestep;
+const landingEngine = subdivisions === 1 ? mj : Object.assign(Object.create(mj), {
+  mj_step(model,data) {
+    for (let n=0; n<subdivisions; n++) mj.mj_step(model,data);
+  }
+});
 let angularStarts = [[0,0]];
 if (rotationSweep) {
   const sweep = [-4,-2,2,4].flatMap(rate => [[rate,0],[0,rate]]);
@@ -119,6 +131,8 @@ try {
   for (const [wx,wy] of angularStarts)
   for (const velocity of rotationSweep ? [-150] : [-150,-75,0,75,150])
   for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=(finePhase ? 1 : 5)) {
+    sim.mujoco = mj;
+    sim.model.opt.timestep = baseStep;
     activePhase = null;
     sim.reset();
     traceSensor();
@@ -151,6 +165,8 @@ try {
     const recordPose = step => {
       if (poseOutput && phase === 0) poses.push([wx,wy,step*5,...sim.data.qpos.slice(q,q+7)]);
     };
+    sim.model.opt.timestep = baseStep/subdivisions;
+    sim.mujoco = landingEngine;
     releasedAt = sim.data.time;
     activePhase = phase;
     recordPose(0);
