@@ -28,3 +28,5 @@ A candidate qualifies when the two physical low-force slots fall below 0.05 g in
 [Scores for all 324 cases](scores.csv) · [Simulated packets](packets.csv.gz) · [Travel controls](travel.csv) · [Shelf recording](../S22B/cube.csv.gz) · [Pickup recording](../../R5/cube.csv.gz)
 
 From this directory, run `python3 sweep.py` with the web dependencies installed, then `python3 score.py` with NumPy and Matplotlib. The scoring step can also use the archived packets and travel controls directly.
+
+The [rubber corner comparison](compliance/README.md) tests the same two releases at three contact time constants with the sensor at the canonical center.

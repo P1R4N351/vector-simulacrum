@@ -21,6 +21,17 @@ const orientation = [w, gy/(2*w), -gx/(2*w), 0];
 const mj = await mujoco();
 const {values,derived} = readJson("public/robot/vector2/model.json");
 let xml = readText("public/robot/vector2/vector-free.xml");
+const rubberMs = process.env.VECTOR_RELEASE_RUBBER_MS;
+if (rubberMs !== undefined) {
+  const ms = Number(rubberMs);
+  if (![4, 8, 16].includes(ms) || !process.env.VECTOR_PACKET_CSV) throw new Error("unsupported impact sensitivity case");
+  let count = 0;
+  xml = xml.replace(/(<geom name="cube_rubber_[^"]+"[^>]*?solref=")\.008 1"/g, (_, prefix) => {
+    count++;
+    return prefix + (ms / 1000) + ' 1"';
+  });
+  if (count !== 8) throw new Error("expected eight rubber corners");
+}
 const probeMm = process.env.VECTOR_CUBE_PROBE_MM;
 if (probeMm !== undefined) {
   if (!process.env.VECTOR_PACKET_CSV) throw new Error("probe replay requires VECTOR_PACKET_CSV");
