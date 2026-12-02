@@ -15,3 +15,13 @@ At the previously plotted phases (10 ms shelf and 0 ms pickup), increasing the t
 ![Recorded and modeled cube impact against rubber contact time](overlay.png)
 
 [All 36 cases, including the five following slots](scores.csv). Run `uv run --with matplotlib python compare.py` after installing the web dependencies. The script checks both 8 ms packet streams against the [archived baseline](../../release-pitch/README.md).
+
+## Which surface carries the impact?
+
+Both simulated cubes land on rubber first, 22 ms after release. In the shelf replay the plastic shell contacts the table 1 ms later. It carries 44.7% of the integrated table-normal impulse in the first 60 ms. In the pickup replay shell contact begins 4 ms after the rubber and carries 15.2% over the same window. Contact onset uses a 0.001 N reporting threshold. These shares describe the simulated contact geometry.
+
+The largest raw chip acceleration over 200 ms on the shelf is a later shell-only strike (13.54 g at 95 ms, 5.94 N shell normal force). On pickup the largest raw acceleration is the first rubber-only strike (5.75 g at 22 ms, 2.54 N corner normal force). At the previously selected packet phases, the largest transmitted XYZ magnitudes anywhere in the same runs are just 1.15 and 1.78 g respectively. The solver produces short, strong impacts; the filtered, range-limited and subsampled output presents a different waveform. These traces do not identify which surface the real cube landed on.
+
+![Simulated contact material and chip input versus transmitted samples](contact-load.png)
+
+[Force and timing measurements](contact-load.csv). Run `uv run --with matplotlib python contact_plot.py`. The force observer samples each 1 ms physics solution. Both packet streams matched the archived controls exactly. Dots show nominal slot time in the simulated cube app.

@@ -1,0 +1,3 @@
+run,phase_ms,first_rubber_ms,first_shell_ms,shell_fraction_first_60ms,peak_time_ms,peak_input_g,rubber_at_peak_N,shell_at_peak_N,peak_retained_g
+shelf,10,22.0,23.0,0.4473623690273604,95.0,13.540906440955546,0.0,5.940622795788851,1.1474283871193505
+pickup,0,22.0,26.0,0.1517914050989062,22.0,5.750416887643195,2.5354859340963194,0.0,1.7819264909188035

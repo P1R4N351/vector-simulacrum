@@ -4,6 +4,8 @@ import { gunzipSync } from "node:zlib";
 import { mujoco, readJson, readText } from "../../../web/test/helpers.js";
 import { VectorSim } from "../../../web/src/sim/robot.js";
 
+import { contactReader } from "./release-chip/compliance/contact_trace.mjs";
+
 const file = name => new URL(name, import.meta.url);
 const pickup = process.argv[2] === "pickup";
 const capture = gunzipSync(readFileSync(file(pickup ? "../R5/cube.csv.gz" : "S22B/cube.csv.gz"))).toString().trim().split(/\r?\n/).slice(1).map(line => line.split(",").map(Number));
@@ -85,6 +87,20 @@ if (rotationSweep) {
   packets[0].push("omega_x_radps", "omega_y_radps");
   travel[0].push("omega_x_radps", "omega_y_radps");
 }
+const contactPath = process.env.VECTOR_RELEASE_CONTACT_CSV;
+const contactRows = [["phase_ms","after_release_ms","rubber_N","shell_N","other_N","raw_x_g","raw_y_g","raw_z_g"]];
+let activePhase = null;
+let releasedAt = 0;
+const reader = contactPath ? contactReader(mj, sim) : null;
+function traceSensor() {
+  if (!reader) return;
+  if (!rotationSweep || !process.argv.includes("--camera-midpoint")) throw new Error("contact trace requires midpoint replay");
+  const step = sim.cubeSensor.step.bind(sim.cubeSensor);
+  sim.cubeSensor.step = (time, xyz, stamp) => {
+    if (activePhase !== null) contactRows.push([activePhase, Math.round((time-releasedAt)*1e6)/1000, ...reader.sample(), ...xyz]);
+    return step(time, xyz, stamp);
+  };
+}
 function bottomCorners() {
   const rotation = sim.data.xmat, body = sim._cubeBody, pos = sim.data.xpos;
   return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y]) =>
@@ -97,7 +113,9 @@ try {
   for (const [wx,wy] of angularStarts)
   for (const velocity of rotationSweep ? [-150] : [-150,-75,0,75,150])
   for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=5) {
+    activePhase = null;
     sim.reset();
+    traceSensor();
     sim.tick((packetOutput ? 210 : 30)+phase/5);
     if (packetOutput && !sim.cubeSensor.packet) throw new Error("cube sensor has not started");
     sim.data.qpos.set(orientation,q+3);
@@ -120,6 +138,8 @@ try {
     const recordPose = step => {
       if (poseOutput && phase === 0) poses.push([wx,wy,step*5,...sim.data.qpos.slice(q,q+7)]);
     };
+    releasedAt = sim.data.time;
+    activePhase = phase;
     recordPose(0);
     const initialXY = sim.data.qpos.slice(q,q+2);
     const initialCorners=bottomCorners();
@@ -160,7 +180,8 @@ try {
       }
     }
   }
-} finally { sim.dispose(); }
+} finally { reader?.dispose(); sim.dispose(); }
+if (contactPath) writeFileSync(contactPath,contactRows.map(r=>r.join(",")).join("\n")+"\n");
 if (poseOutput) writeFileSync(poseOutput, poses.map(r=>r.join(",")).join("\n")+"\n");
 if (packetOutput) writeFileSync(packetOutput, packets.map(row=>row.join(",")).join("\n")+"\n");
 else writeFileSync(file(pickup ? "browser-impact-slip-pickup.csv" : "browser-impact-slip.csv"),rows.map(r=>r.join(",")).join("\n")+"\n");
