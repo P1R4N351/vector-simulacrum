@@ -23,6 +23,10 @@ const orientation = [w, gy/(2*w), -gx/(2*w), 0];
 const mj = await mujoco();
 const {values,derived} = readJson("public/robot/vector2/model.json");
 let xml = readText("public/robot/vector2/vector-free.xml");
+if (process.env.VECTOR_RELEASE_SCENE) {
+  if (!process.env.VECTOR_PACKET_CSV) throw new Error("alternate geometry requires packet output");
+  xml = readFileSync(process.env.VECTOR_RELEASE_SCENE, "utf8");
+}
 const rubberMs = process.env.VECTOR_RELEASE_RUBBER_MS;
 if (rubberMs !== undefined) {
   const ms = Number(rubberMs);
