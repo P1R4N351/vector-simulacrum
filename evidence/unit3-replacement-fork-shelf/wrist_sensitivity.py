@@ -31,7 +31,6 @@ with TemporaryDirectory() as tmp, (here/'wrist-sensitivity.csv').open('w') as ou
         tree = ET.ElementTree(ET.fromstring(template))
         for mesh in tree.findall('.//asset/mesh'):
             verts = np.fromstring(mesh.get('vertex'),sep=' ').reshape(-1,3)
-            verts[:,:2] *= -1
             verts[:,0] += dx/1000
             mesh.set('vertex',' '.join(f'{x:.9f}' for x in verts.flat))
         path=Path(tmp)/'wrist-test.xml'

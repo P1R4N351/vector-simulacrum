@@ -11,7 +11,6 @@ data = Path(sys.argv[1]).read_bytes()
 assert hashlib.sha256(data).hexdigest() == printed_parts.PARTS['fork:dauler']['files']['fork'][1]
 v = params.values(params.load(model='vector_2'))
 tri = printed_parts.fork_in_wrist(v, printed_parts.read_stl(data))
-tri[:, :, :2] *= -1
 segments = []
 for poly in tri:
     cross = []

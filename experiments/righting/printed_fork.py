@@ -22,7 +22,7 @@ def add_printed_fork(
         raise ValueError("Expected a binary forks7 STL")
     faces = np.frombuffer(data, offset=84, dtype=record)["triangle"]
     x, y, z = faces.astype(float).transpose(2, 0, 1)
-    # Same print-bed to wrist registration as web/src/game/printparts.js.
+    # Keep the decomposition axes fixed so the convex pieces are reproducible.
     points = np.stack(
         (
             -z + values["lift_front_wrt_wrist_mm"] - 26.52,
@@ -57,6 +57,8 @@ def add_printed_fork(
             geom.set("conaffinity", "0")
             geom.set("rgba", "0 0 0 0")
     for index, (points, faces) in enumerate(pieces):
+        # Orient the finished hulls like the installed part, preserving face winding.
+        points = points * np.array([-1., -1., 1.])
         name = f"{prefix}lift_fork_geom_stl_{index}"
         ET.SubElement(
             asset,
