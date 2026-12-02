@@ -66,7 +66,14 @@ def fork_front_x_mm(sim: VectorSim) -> float:
         if m.geom_bodyid[g] != fork or m.geom_contype[g] == 0:
             continue
         rot = np.array(d.geom_xmat[g]).reshape(3, 3)
-        front = max(front, float(d.geom_xpos[g][0] + np.abs(rot[0]).dot(np.array(m.geom_size[g]))))
+        if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH:
+            mesh = m.geom_dataid[g]
+            first = m.mesh_vertadr[mesh]
+            vertices = m.mesh_vert[first:first + m.mesh_vertnum[mesh]]
+            reach = np.max(vertices @ rot[0])
+        else:
+            reach = np.abs(rot[0]).dot(np.array(m.geom_size[g]))
+        front = max(front, float(d.geom_xpos[g][0] + reach))
     assert front > -1e9, "the fork has no contact geoms"
     return front / mjcf.MM
 

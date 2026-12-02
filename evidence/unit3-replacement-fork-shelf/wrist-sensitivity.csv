@@ -1,0 +1,10 @@
+wrist_dx_mm,approach_reference,command_overtravel_mm,retained_rise_mm,picked_up
+0,tip,3,0.0,False
+0,tip,5,55.0,True
+0,tip,7,55.2,True
+1.8,tip,3,0.0,False
+1.8,tip,5,55.3,True
+1.8,tip,7,55.3,True
+1.8,chassis,3,55.3,True
+1.8,chassis,5,55.3,True
+1.8,chassis,7,55.3,True

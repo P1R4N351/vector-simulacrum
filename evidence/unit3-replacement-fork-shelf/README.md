@@ -38,3 +38,13 @@ Noise varied within the recording. For three consecutive 59-packet blocks, Z mea
 ![Time variation in stationary cube noise](cube-rest-timeline.png)
 
 Run `uv run --with matplotlib python cube_rest_check.py` from this directory. The replay uses the canonical chip and packet model with the earlier reference pose. The held-out recording supplies the comparison and packet count.
+
+## Wrist position and pickup depth
+
+The two opposed profiles establish that the installed teeth point forward. The wrist axis is covered by the arm ends in these views. A centreline slice of the registered print puts the crossbar front 2.20 mm ahead of the wrist after the 180° rotation. The firmware gives 4.00 mm for the stock fork. A +1.80 mm translation aligns those front faces; this is a sensitivity case, not a measurement of the installed wrist.
+
+![Crossbar section and forward datum](wrist-section.png)
+
+Nine centred MuJoCo 4.0.1 trials used a free cube and the same threshold of 40 mm retained rise after backing away. With the initial tip-to-cube gap fixed, both wrist registrations failed at 3 mm extra commanded travel and succeeded at 5 and 7 mm. With the chassis starting at its original position, the translated fork succeeded even at 3 mm (55.3 mm retained rise). The shallow result changes with the reference used to position the robot. A physical comparison needs the starting tip-to-face clearance as well as chassis odometry.
+
+[Trial results](wrist-sensitivity.csv). From the repository root, run the section script with PYTHONPATH=. and the original forks7.stl as its argument. The sensitivity script takes the same STL and uses the CoACD convex decomposition.
