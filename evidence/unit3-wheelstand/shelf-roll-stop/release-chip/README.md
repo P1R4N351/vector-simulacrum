@@ -30,3 +30,5 @@ A candidate qualifies when the two physical low-force slots fall below 0.05 g in
 From this directory, run `python3 sweep.py` with the web dependencies installed, then `python3 score.py` with NumPy and Matplotlib. The scoring step can also use the archived packets and travel controls directly.
 
 The [rubber corner comparison](compliance/README.md) tests the same two releases at three contact time constants with the sensor at the canonical center.
+
+The [1 ms release phase sweep](fine-phase/README.md) checks all 30 phases and separates the attainable peak magnitude from the fit to signed XYZ.

@@ -50,6 +50,8 @@ const sim = new VectorSim(mj,{values,derived,xml});
 const packetOutput = process.env.VECTOR_PACKET_CSV;
 const rotationSweep = process.argv.includes("--rotation-sweep");
 if (rotationSweep && !packetOutput) throw new Error("rotation sweep requires VECTOR_PACKET_CSV");
+const finePhase = process.argv.includes("--fine-phase");
+if (finePhase && (!rotationSweep || !process.argv.includes("--camera-midpoint") || !packetOutput)) throw new Error("fine phase requires midpoint packet replay");
 let angularStarts = [[0,0]];
 if (rotationSweep) {
   const sweep = [-4,-2,2,4].flatMap(rate => [[rate,0],[0,rate]]);
@@ -112,11 +114,18 @@ function bottomCorners() {
 try {
   for (const [wx,wy] of angularStarts)
   for (const velocity of rotationSweep ? [-150] : [-150,-75,0,75,150])
-  for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=5) {
+  for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=(finePhase ? 1 : 5)) {
     activePhase = null;
     sim.reset();
     traceSensor();
-    sim.tick((packetOutput ? 210 : 30)+phase/5);
+    sim.tick((packetOutput ? 210 : 30)+Math.floor(phase/5));
+    // Complete the remaining 0–4 ms with production physics and sensor updates.
+    if (phase % 5) {
+      const steps = sim.d.substeps;
+      if (steps !== 5 || Math.abs(sim.model.opt.timestep-.001)>1e-10) throw new Error("expected 1 ms physics steps");
+      sim.d.substeps = phase % 5;
+      try { sim._physicsStep(); } finally { sim.d.substeps = steps; }
+    }
     if (packetOutput && !sim.cubeSensor.packet) throw new Error("cube sensor has not started");
     sim.data.qpos.set(orientation,q+3);
     mj.mj_forward(sim.model,sim.data);
