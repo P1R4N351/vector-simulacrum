@@ -27,3 +27,14 @@ Both reconstructions assert before the last clear observation. Release agrees wi
 ![Measured head acceleration and falling flag against canonical replay](fall-sensor-replay.png)
 
 Run from this directory with the repository on PYTHONPATH using `PYTHONPATH=../.. uv run --with matplotlib python replay_fall_sensor.py`. The input CSV contains relative times and physical measurements.
+
+## Stationary cube before the trial
+
+The independent pretrial recording contains 177 acceleration packets (531 three-axis samples) over 6.29 s of receiver time. Measured within-packet noise on X/Y/Z was 2.39/2.86/3.48 mg. The frozen simulator produced medians of 1.99/2.33/2.68 mg across 64 seeds with the same packet count. All three measurements exceeded the corresponding central 95% simulation interval. Each comparison uses RMS successive slot differences divided by √2, so interrupted Bluetooth reception between packets does not create false acceleration steps.
+
+Noise varied within the recording. For three consecutive 59-packet blocks, Z measured 2.59, 2.60 and 4.79 mg. Even after omitting the single packet with the largest XYZ step, the full-record Z estimate was 3.18 mg. The original 643-packet reference recording measured 2.68 mg on Z. A permanent increase in simulated chip noise would worsen agreement with that reference. These measurements cannot distinguish shelf vibration, small cube motion, or a change in sensor noise.
+
+![Stationary cube noise by axis](cube-rest-comparison.png)
+![Time variation in stationary cube noise](cube-rest-timeline.png)
+
+Run `uv run --with matplotlib python cube_rest_check.py` from this directory. The replay uses the canonical chip and packet model with the earlier reference pose. The held-out recording supplies the comparison and packet count.
