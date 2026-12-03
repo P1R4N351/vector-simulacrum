@@ -58,3 +58,5 @@ MPLBACKEND=Agg python score_canonical.py
 ```
 
 [Independent physical repeat and whole-stroke test](holdout1/README.md).
+
+[Lift hold-power release and threshold crossings](stop-release/README.md).
