@@ -1,0 +1,30 @@
+recording,slots,low_slots,qualifying_events
+unit3-cube-accelerometer/pickup,3927,0,0
+unit3-cube-accelerometer/resting,1929,0,0
+unit3-cube-accelerometer/undock-check,759,0,0
+unit3-docked-grip/cube,285,0,0
+unit3-physical-repeats/A,4737,0,0
+unit3-physical-repeats/E,6477,0,0
+unit3-physical-repeats/F,2232,0,0
+unit3-spin-cube W33,6396,0,0
+unit3-spin-cube W34,6330,0,0
+unit3-spin-cube W35,5976,0,0
+unit3-wheelstand/D1,3567,0,0
+unit3-wheelstand/D2,6429,0,0
+unit3-wheelstand/R10,7137,0,0
+unit3-wheelstand/R11,5757,0,0
+unit3-wheelstand/R5,7029,4,1
+unit3-wheelstand/R6,699,0,0
+unit3-wheelstand/R7,5328,0,0
+unit3-wheelstand/R8,957,0,0
+unit3-wheelstand/R9,4887,0,0
+unit3-wheelstand/W1,729,0,0
+unit3-wheelstand/W11,3954,0,0
+unit3-wheelstand/W12,3108,0,0
+unit3-wheelstand/W2,3594,0,0
+unit3-wheelstand/W4,2247,0,0
+unit3-wheelstand/W5,6171,0,0
+unit3-wheelstand/W8,2142,1,0
+unit3-wheelstand/docked-cube-lights/cube,2748,0,0
+unit3-wheelstand/shelf-roll-stop/S22,6366,0,0
+unit3-wheelstand/shelf-roll-stop/S22B,5367,2,1
