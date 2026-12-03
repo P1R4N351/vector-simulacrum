@@ -24,3 +24,13 @@ In W8 the robot remained nearly level on the reports surrounding the peak. An ad
 ![Lift, cube acceleration, tracked wheels and chassis pitch](wheelstand.png)
 
 Gray marks the observed elevated interval from the first lift report at or above 80 mm through the last report before descent below 75 mm. The orange line marks the largest cube packet magnitude. Points are shown at receipt time; multiple cube samples can share one timestamp. [Per-phase maxima and bracketing gyro](wheelstand.csv). Run python wheelstand.py.
+
+## Did the W8 jolt leave the cube tilted?
+
+After the 3.065 g packet the measured specific-force direction returned close to its pre-rise direction. During 1.8–2.2 s the fork was 80.2–93.5 mm high, all reported wheel speeds were zero, and the W8 cube's median vector was only 0.13° from its 0.8–1.25 s baseline. The 90th percentile angular scatter of packet means around the post-rise median was 0.15° (six packets). In W4 the corresponding change was 0.03° with 0.17° scatter (12 packets). Median-vector magnitudes stayed near 0.97 g on both runs. At 2.3–2.7 s W8 was still within 0.08° of baseline. The subsequent 2.7–3.0 s window had 8.36° scatter despite a similarly close median; the cube was less steady then.
+
+[Independent camera tracking](../../unit3-wheelstand/reproduction/early-cube-track.md) found visible W8 corner movement during the rise with stable background references. Together the measurements support a brief disturbance with recovery of the gravity direction. An early-contact replay should reproduce both the transient and the quiet raised-fork interval. The accelerometer cannot resolve yaw about gravity, net translation, or whether the fork was still touching the cube.
+
+![Cube force direction, magnitude and fork height](attitude.png)
+
+Vectors are averaged over three slots per received packet, then summarized by the componentwise median within each window. Directional scatter is descriptive, not an angle calibration or confidence interval. [Packet counts, XYZ medians, and wheel/encoder checks](attitude.csv). Run python attitude.py.
