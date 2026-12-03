@@ -1,0 +1,7 @@
+unit,joint,direction,command_s,reason
+unit1,head,up,5.246725299002719,unmatched endpoint
+unit2,head,up,3.9979842309985543,unmatched endpoint
+unit2,head,down,6.097892811998463,unmatched endpoint
+unit3,head,up,4.804178575999686,unmatched endpoint
+unit3,head,down,7.2489331620017765,unmatched endpoint
+unit4,head,up,5.147314784,unmatched endpoint
