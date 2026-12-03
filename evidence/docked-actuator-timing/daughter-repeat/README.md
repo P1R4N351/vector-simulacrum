@@ -56,3 +56,5 @@ node canonical.mjs "$(python score_canonical.py --fit)"
 node canonical.mjs "$(python score_canonical.py --fit-lift)" lift
 MPLBACKEND=Agg python score_canonical.py
 ```
+
+[Independent physical repeat and whole-stroke test](holdout1/README.md).

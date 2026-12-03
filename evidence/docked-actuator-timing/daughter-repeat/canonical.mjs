@@ -4,9 +4,11 @@ import {VectorSim,CONTROL_OVERRIDE} from "../../../web/src/sim/robot.js";
 import {mujoco,readJson,readText} from "../../../web/test/helpers.js";
 const liftOnly=process.argv[3]==="lift"; const offsetMs=Number(process.argv[2] ?? 0);
 const input=["../repeat/unit1.jsonl","../unit2.jsonl","../repeat/unit3.jsonl","unit4.jsonl","unit5.jsonl"];
+const holdout=process.argv[4]==="holdout1";
 const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 for(const [i,p] of input.entries()){
- const rows=read(p).trim().split("\n").map(JSON.parse);
+ if(holdout && i<3) continue;
+ const rows=read((holdout ? "holdout1/" : "")+p).trim().split("\n").map(JSON.parse);
  const states=rows.filter(r=>r.k==="s"), commands=rows.filter(r=>r.name==="head"||r.name==="lift");
  const first=states[0], prefix="public/robot/"+(i===2?"vector2/":"");
  const {values,derived}=readJson(prefix+"model.json");
@@ -25,6 +27,6 @@ for(const [i,p] of input.entries()){
    sim.tick(1);
   }
   if(c!==commands.length)throw Error("incomplete command replay");
-  writeFileSync(new URL((liftOnly ? "liftOnly-unit" : offsetMs ? "offset-unit" : "canonical-unit")+(i+1)+".csv",import.meta.url),"t,head,lift,pitch_speed,on_dock\n"+out.join("\n")+"\n");
+  writeFileSync(new URL((holdout ? "holdout1/" : "")+(liftOnly ? "liftOnly-unit" : offsetMs ? "offset-unit" : "canonical-unit")+(i+1)+".csv",import.meta.url),"t,head,lift,pitch_speed,on_dock\n"+out.join("\n")+"\n");
  }finally{sim.dispose()}
 }
