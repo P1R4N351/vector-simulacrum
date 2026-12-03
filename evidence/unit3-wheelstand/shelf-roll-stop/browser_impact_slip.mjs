@@ -62,6 +62,7 @@ if (firmwarePath) {
   sim.attachFirmware({cubeBytes});
 }
 const packets = [["velocity_mmps","gap_mm","phase_ms","step_after_release","packet_ms","taps","slot","x","y","z"]];
+const detectorRows = [["phase_ms","elapsed_frame_ms","z","delta_z","debounce_before","debounce_after","taps_before","taps_after"]];
 const poseOutput = process.env.VECTOR_RELEASE_POSE_CSV;
 if (poseOutput && !rotationSweep) throw new Error("pose export requires rotation sweep");
 const poses = [["omega_x_radps","omega_y_radps","time_ms","x_m","y_m","z_m","qw","qx","qy","qz"]];
@@ -109,6 +110,20 @@ try {
     const recordPose = step => {
       if (poseOutput && phase === 0) poses.push([wx,wy,step*5,...sim.data.qpos.slice(q,q+7)]);
     };
+    const detectorTrace = process.env.VECTOR_RELEASE_DETECTOR_CSV;
+    if (detectorTrace) {
+      if (!rotationSweep || firmwarePath) throw Error("Detector trace requires the software detector and rotation sweep");
+      const sensor = sim.cubeSensor;
+      const firstFrame = sensor.frames;
+      const original = sensor.store.bind(sensor);
+      sensor.store = frame => {
+        const previous = sensor.previousZ, debounce = sensor.debounce, taps = sensor.taps;
+        original(frame);
+        detectorRows.push([phase, (sensor.frames + 1 - firstFrame) * values.cube_accel_frame_period_ms,
+          frame[2], ((frame[2] - previous + 32768) & 65535) - 32768,
+          debounce, sensor.debounce, taps, sensor.taps]);
+      };
+    }
     recordPose(0);
     const initialXY = sim.data.qpos.slice(q,q+2);
     const initialCorners=bottomCorners();
@@ -127,6 +142,7 @@ try {
         previous=p;
       }
     }
+    if (detectorTrace) delete sim.cubeSensor.store;
     const candidates=[];
     for(let i=slot;i+4<slots.length;i+=3){
       if(Math.max(Math.hypot(...slots[i]),Math.hypot(...slots[i+1]))>=.05) continue;
@@ -159,3 +175,5 @@ if (rotationSweep) writeFileSync(packetOutput+".travel.csv",travel.map(r=>r.join
 if (process.argv.includes("--travel")) writeFileSync(file("browser-release-travel.csv"),travel.map(r=>r.join(",")).join("\n")+"\n");
 
 if (process.argv.includes("--pivot")) writeFileSync(file("browser-pivot-corners.csv"),cornerRows.map(r=>r.join(",")).join("\n")+"\n");
+
+if (process.env.VECTOR_RELEASE_DETECTOR_CSV) writeFileSync(process.env.VECTOR_RELEASE_DETECTOR_CSV, detectorRows.map(r=>r.join(",")).join("\n")+"\n");
