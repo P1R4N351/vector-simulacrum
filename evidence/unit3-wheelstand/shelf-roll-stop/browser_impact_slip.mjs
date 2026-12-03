@@ -21,6 +21,17 @@ const orientation = [w, gy/(2*w), -gx/(2*w), 0];
 const mj = await mujoco();
 const {values,derived} = readJson("public/robot/vector2/model.json");
 let xml = readText("public/robot/vector2/vector-free.xml");
+const padMs = process.env.VECTOR_RELEASE_PAD_MS;
+if (padMs !== undefined) {
+  const ms = Number(padMs);
+  if (!process.env.VECTOR_PACKET_CSV || ![4,8,12,16,24,32].includes(ms)) throw Error("Invalid pad diagnostic");
+  let pads = 0;
+  xml = xml.replace(/(<geom name="cube_rubber_[^"]+"[^>]* solref=")\.008 1"/g, (_, prefix) => {
+    pads++;
+    return prefix + ms / 1000 + ' 1"';
+  });
+  if (pads !== 8) throw Error("Expected eight rubber corners");
+}
 const probeMm = process.env.VECTOR_CUBE_PROBE_MM;
 if (probeMm !== undefined) {
   if (!process.env.VECTOR_PACKET_CSV) throw new Error("probe replay requires VECTOR_PACKET_CSV");
