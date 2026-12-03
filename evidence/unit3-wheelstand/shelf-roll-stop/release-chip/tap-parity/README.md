@@ -33,3 +33,20 @@ done
 node "$d/history.mjs" /tmp/shelf-tap-check.csv /tmp/pickup-tap-check.csv
 MPLBACKEND=Agg python "$d/plot_history.py"
 ```
+
+## Predicting suppression from the preceding tap
+
+The last observed counter increment before the low-force packet was three received packets earlier on the shelf and one earlier on pickup. Under continuous nominal acquisition, each packet spans 15 chip frames. The registering frame leaves 79 frames of suppression. Counting forward from each possible registering frame to release bounds the initial suppression without using the later counter values. The release alignment still uses the low-force acceleration pair; this is a conditional retrospective check of the counter, not an independently timed prediction of the impact.
+
+| Recording | Packet phase | Remaining suppression at release | Positions predicting the complete four-packet counter change |
+|---|---:|---:|---:|
+| Shelf | 10 ms | 60–88 ms | 15/15 |
+| Shelf | 15 ms | 56–84 ms | 15/15 |
+| Pickup | 0 ms | 130–158 ms | 15/15 |
+| Pickup | 5 ms | 126–154 ms | 15/15 |
+
+These comparisons include whether the counter advanced by the first aligned packet. The shelf trace predicts one later increment and the pickup trace predicts none. The 15 positions represent uncertainty within one packet, not independent events. This assumes the observed preceding change occurred within its reporting packet. Extra unobserved packet periods between that event and the aligned packet shorten the inferred suppression: with two such periods the shelf sequence matches only 1/15 and 0/15 positions. The pickup sequence survives two extra periods at both phases. There is no independent chip acquisition timestamp to establish packet completeness. A long receipt gap may represent batching or missing data.
+
+![Sensitivity to missed packet periods](preceding.png)
+
+Run `python preceding.py` after generating history.csv. [Per-phase results](preceding.csv). For replay of these two releases, preceding counter history explains the shelf tap discrepancy with frozen contact parameters. The acceleration discrepancy remains.
