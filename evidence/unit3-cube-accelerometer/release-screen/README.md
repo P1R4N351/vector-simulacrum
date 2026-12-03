@@ -9,3 +9,18 @@ W8 has one 0.038 g slot, followed by two samples between 0.10 and 0.20 g, then a
 ![Screened impact events](events.png)
 
 Run python screen.py in the simulator checkout with NumPy and Matplotlib. [Event slots](events.csv) · [Sensitivity to the low-force cutoff](sensitivity.csv) · [W8 action log](../../unit3-wheelstand/W8/actions.csv).
+
+## Wheelstand W8 versus W4
+
+The largest cube acceleration came during different motions on the two runs. We aligned cube packet and SDK state receipts to the recorded pop_a_wheelie dispatch, retaining bracketing SDK samples rather than inferring a precise contact instant. The comparison covers the common robot/cube recording interval in the first 4.6 s of each action.
+
+| Run | Peak | Receipt after command | Lift on bracketing reports | Left/right wheels on bracketing reports |
+|---|---:|---:|---:|---|
+| W8 | 3.065 g | 1.527 s | 39.9 → 53.0 mm | 0/0 → 0/0 mm/s |
+| W4 | 4.502 g | 4.040 s | 90.6 → 66.8 mm | 100/93 → 128/115 mm/s |
+
+In W8 the robot remained nearly level on the reports surrounding the peak. An additional 2.359 g peak arrived during lowering at 3.629 s. The early W8 peak therefore provides a separate validation target for the rising fork with stationary wheels. The data cannot resolve the exact fork–cube contact. In W4 the largest packet straddled the rapid transition out of the elevated lift pose. The existing late-window contact replay uses a narrower scoring window and should be compared to peaks from that same interval.
+
+![Lift, cube acceleration, tracked wheels and chassis pitch](wheelstand.png)
+
+Gray marks the observed elevated interval from the first lift report at or above 80 mm through the last report before descent below 75 mm. The orange line marks the largest cube packet magnitude. Points are shown at receipt time; multiple cube samples can share one timestamp. [Per-phase maxima and bracketing gyro](wheelstand.csv). Run python wheelstand.py.
