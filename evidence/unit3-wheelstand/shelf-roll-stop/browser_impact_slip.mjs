@@ -46,6 +46,9 @@ if (probeMm !== undefined) {
 const sim = new VectorSim(mj,{values,derived,xml});
 // Optional paired sensor experiment. Both paths get the same settling interval.
 const packetOutput = process.env.VECTOR_PACKET_CSV;
+const sensorDelayMs = Number(process.env.VECTOR_RELEASE_SENSOR_DELAY_MS ?? 0);
+if (!Number.isInteger(sensorDelayMs) || sensorDelayMs < 0 || sensorDelayMs > 4 ||
+    (sensorDelayMs && !packetOutput)) throw Error("Expected sensor delay of 0–4 ms and packet output");
 const rotationSweep = process.argv.includes("--rotation-sweep");
 if (rotationSweep && !packetOutput) throw new Error("rotation sweep requires VECTOR_PACKET_CSV");
 let angularStarts = [[0,0]];
@@ -99,6 +102,11 @@ try {
   for (const velocity of rotationSweep ? [-150] : [-150,-75,0,75,150])
   for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=5) {
     sim.reset();
+    if (sensorDelayMs) {
+      const sensor = sim.cubeSensor;
+      const step = sensor.step.bind(sensor);
+      sensor.step = (time, force, stamp) => step(time - sensorDelayMs/1000, force, stamp);
+    }
     sim.tick((packetOutput ? 210 : 30)+phase/5);
     if (packetOutput && !sim.cubeSensor.packet) throw new Error("cube sensor has not started");
     sim.data.qpos.set(orientation,q+3);

@@ -18,3 +18,15 @@ The improvement at the primary phases was under 0.01 g in both recordings. Shift
 ![Adjacent phase pad comparison](adjacent-transfer.png)
 
 Run python compare.py and python compare.py --adjacent-phase with the web dependencies, NumPy and Matplotlib installed. [Primary scores](scores.csv) and [adjacent-phase scores](adjacent-scores.csv) include errors for each chip axis.
+
+## Full packet-phase check at 1 ms resolution
+
+The browser model updates the cube sensor filter at every 1 ms physics substep. The cube stores a chip frame every 2 ms, retains one frame per 10 ms tick and sends three slots per packet. The earlier six release timings covered the 30 ms cycle at 5 ms spacing. We delayed the sensor clock by 0–4 ms for each original timing while continuing to feed the filter every substep. This covers all 30 integer phases. Horizontal travel was unchanged across the five clock delays at fixed mechanical initialization (tolerance 1e-9 mm). The eight prior primary and adjacent-phase scores for the two pad settings reproduced to 1e-12 g.
+
+For each release and pad setting, 10/30 phases reproduced the observed pair of slots below 0.05 g in the required positions. With the canonical 8 ms pads, even picking the best qualifying phase after seeing the data gave 1.612 g shelf XYZ impact RMSE and 1.297 g pickup RMSE. The 5 ms grid had given 1.615 g and 1.297 g. Finer packet alignment alone therefore leaves almost all of the error for these two fixed release trajectories.
+
+The 12 ms pads improved 6/10 paired phases on the shelf and 5/10 on pickup, with median paired error changes of −0.004 g and −0.001 g. These phase variants reuse a single event per release. They do not estimate real-world frequency or accuracy. Sub-millisecond impact dynamics and different release conditions remain untested.
+
+![Impact errors across the 30 ms clock cycle](clock.png)
+
+Run python clock.py in the same environment as compare.py. [All 120 release, pad and clock cases](clock.csv), including phases that missed the low-force pair.
