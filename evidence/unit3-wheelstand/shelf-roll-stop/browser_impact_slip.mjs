@@ -21,6 +21,17 @@ const orientation = [w, gy/(2*w), -gx/(2*w), 0];
 const mj = await mujoco();
 const {values,derived} = readJson("public/robot/vector2/model.json");
 let xml = readText("public/robot/vector2/vector-free.xml");
+const padMs = process.env.VECTOR_RELEASE_PAD_MS;
+if (padMs !== undefined) {
+  const ms = Number(padMs);
+  if (!process.env.VECTOR_PACKET_CSV || ![4,8,12,16,24,32].includes(ms)) throw Error("Invalid pad diagnostic");
+  let pads = 0;
+  xml = xml.replace(/(<geom name="cube_rubber_[^"]+"[^>]* solref=")\.008 1"/g, (_, prefix) => {
+    pads++;
+    return prefix + ms / 1000 + ' 1"';
+  });
+  if (pads !== 8) throw Error("Expected eight rubber corners");
+}
 const probeMm = process.env.VECTOR_CUBE_PROBE_MM;
 if (probeMm !== undefined) {
   if (!process.env.VECTOR_PACKET_CSV) throw new Error("probe replay requires VECTOR_PACKET_CSV");
@@ -35,8 +46,14 @@ if (probeMm !== undefined) {
 const sim = new VectorSim(mj,{values,derived,xml});
 // Optional paired sensor experiment. Both paths get the same settling interval.
 const packetOutput = process.env.VECTOR_PACKET_CSV;
+const sensorDelayMs = Number(process.env.VECTOR_RELEASE_SENSOR_DELAY_MS ?? 0);
+if (!Number.isInteger(sensorDelayMs) || sensorDelayMs < 0 || sensorDelayMs > 4 ||
+    (sensorDelayMs && !packetOutput)) throw Error("Expected sensor delay of 0–4 ms and packet output");
 const rotationSweep = process.argv.includes("--rotation-sweep");
 if (rotationSweep && !packetOutput) throw new Error("rotation sweep requires VECTOR_PACKET_CSV");
+const clearanceSweep = process.argv.includes("--clearance-sweep");
+if (clearanceSweep && !rotationSweep) throw Error("Clearance diagnostic requires rotation sweep");
+const gaps = clearanceSweep ? [1.5,2.25,3,3.75,4.5] : rotationSweep ? [3] : [1,2,3];
 let angularStarts = [[0,0]];
 if (rotationSweep) {
   const sweep = [-4,-2,2,4].flatMap(rate => [[rate,0],[0,rate]]);
@@ -62,6 +79,7 @@ if (firmwarePath) {
   sim.attachFirmware({cubeBytes});
 }
 const packets = [["velocity_mmps","gap_mm","phase_ms","step_after_release","packet_ms","taps","slot","x","y","z"]];
+const detectorRows = [["phase_ms","elapsed_frame_ms","z","delta_z","debounce_before","debounce_after","taps_before","taps_after"]];
 const poseOutput = process.env.VECTOR_RELEASE_POSE_CSV;
 if (poseOutput && !rotationSweep) throw new Error("pose export requires rotation sweep");
 const poses = [["omega_x_radps","omega_y_radps","time_ms","x_m","y_m","z_m","qw","qx","qy","qz"]];
@@ -85,8 +103,13 @@ function bottomCorners() {
 try {
   for (const [wx,wy] of angularStarts)
   for (const velocity of rotationSweep ? [-150] : [-150,-75,0,75,150])
-  for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=5) {
+  for (const gap of gaps) for (let phase=0;phase<30;phase+=5) {
     sim.reset();
+    if (sensorDelayMs) {
+      const sensor = sim.cubeSensor;
+      const step = sensor.step.bind(sensor);
+      sensor.step = (time, force, stamp) => step(time - sensorDelayMs/1000, force, stamp);
+    }
     sim.tick((packetOutput ? 210 : 30)+phase/5);
     if (packetOutput && !sim.cubeSensor.packet) throw new Error("cube sensor has not started");
     sim.data.qpos.set(orientation,q+3);
@@ -109,11 +132,29 @@ try {
     const recordPose = step => {
       if (poseOutput && phase === 0) poses.push([wx,wy,step*5,...sim.data.qpos.slice(q,q+7)]);
     };
+    const detectorTrace = process.env.VECTOR_RELEASE_DETECTOR_CSV;
+    if (detectorTrace) {
+      if (!rotationSweep || firmwarePath) throw Error("Detector trace requires the software detector and rotation sweep");
+      const sensor = sim.cubeSensor;
+      const firstFrame = sensor.frames;
+      const original = sensor.store.bind(sensor);
+      sensor.store = frame => {
+        const previous = sensor.previousZ, debounce = sensor.debounce, taps = sensor.taps;
+        original(frame);
+        detectorRows.push([phase, (sensor.frames + 1 - firstFrame) * values.cube_accel_frame_period_ms,
+          frame[2], ((frame[2] - previous + 32768) & 65535) - 32768,
+          debounce, sensor.debounce, taps, sensor.taps]);
+      };
+    }
     recordPose(0);
     const initialXY = sim.data.qpos.slice(q,q+2);
     const initialCorners=bottomCorners();
     const slots=[];
     let previous=sim.cubeSensor.packet;
+    if (clearanceSweep) {
+      previous.slots.forEach((axes,index) => packets.push([velocity,gap,phase,0,
+        Math.round(previous.time_s*1000),previous.taps,index,...axes,wx,wy]));
+    }
     for(let i=0;i<40;i++){
       sim.tick(1);
       recordPose(i+1);
@@ -127,6 +168,7 @@ try {
         previous=p;
       }
     }
+    if (detectorTrace) delete sim.cubeSensor.store;
     const candidates=[];
     for(let i=slot;i+4<slots.length;i+=3){
       if(Math.max(Math.hypot(...slots[i]),Math.hypot(...slots[i+1]))>=.05) continue;
@@ -159,3 +201,5 @@ if (rotationSweep) writeFileSync(packetOutput+".travel.csv",travel.map(r=>r.join
 if (process.argv.includes("--travel")) writeFileSync(file("browser-release-travel.csv"),travel.map(r=>r.join(",")).join("\n")+"\n");
 
 if (process.argv.includes("--pivot")) writeFileSync(file("browser-pivot-corners.csv"),cornerRows.map(r=>r.join(",")).join("\n")+"\n");
+
+if (process.env.VECTOR_RELEASE_DETECTOR_CSV) writeFileSync(process.env.VECTOR_RELEASE_DETECTOR_CSV, detectorRows.map(r=>r.join(",")).join("\n")+"\n");

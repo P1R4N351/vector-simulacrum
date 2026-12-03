@@ -47,7 +47,12 @@ if(powerMode){
     return powerMode==="both" ? scaled.replace(/ kv="([^"]+)"/, (_,kv)=>' kv="'+(Number(kv)*ratio)+'"') : scaled;
   });
 }
-const sim = new VectorSim(await mujoco(),{values,derived,xml,
+let Simulator = VectorSim;
+if (process.env.VECTOR_REPLAY_DELAYED_RESET === "1") {
+  if (!diagnosticDestination || output.href === evidence.href) throw Error("Use a separate diagnostic output");
+  Simulator = (await import("../../docked-actuator-timing/daughter-repeat/stop-release/servo.mjs")).DelayedLiftReset;
+}
+const sim = new Simulator(await mujoco(),{values,derived,xml,
   startDocked:true,controlLevel:CONTROL_OVERRIDE,headDeg:Number(first[5]),liftMm:Number(first[4]),noiseSeed:42});
 try {
   if(derivative){
