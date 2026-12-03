@@ -35,7 +35,7 @@ DUMP = []
 CUBE_SHIFT_MM = 0.0
 
 
-def build(v, fixture, edit_tree=None):
+def build(v, fixture, edit_tree=None, *, expected_fork_parts=58):
     tree = ET.fromstring(mjcf.build_mjcf(v, (), cube="free"))
     fx = ET.parse(fixture)
     asset = ET.SubElement(tree, "asset")
@@ -46,7 +46,7 @@ def build(v, fixture, edit_tree=None):
         geom.set("contype", "0")
         geom.set("conaffinity", "0")
     pieces = fx.findall(".//body[@name='fork']/geom[@type='mesh']")
-    assert len(pieces) == 58
+    assert len(pieces) == expected_fork_parts and expected_fork_parts > 0
     for piece in pieces:
         ET.SubElement(fork, "geom", dict(attrs, type="mesh", mesh=piece.get("mesh"), name=piece.get("name"), mass="0"))
     if edit_tree is not None:
