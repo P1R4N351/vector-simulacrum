@@ -51,6 +51,9 @@ if (!Number.isInteger(sensorDelayMs) || sensorDelayMs < 0 || sensorDelayMs > 4 |
     (sensorDelayMs && !packetOutput)) throw Error("Expected sensor delay of 0–4 ms and packet output");
 const rotationSweep = process.argv.includes("--rotation-sweep");
 if (rotationSweep && !packetOutput) throw new Error("rotation sweep requires VECTOR_PACKET_CSV");
+const clearanceSweep = process.argv.includes("--clearance-sweep");
+if (clearanceSweep && !rotationSweep) throw Error("Clearance diagnostic requires rotation sweep");
+const gaps = clearanceSweep ? [1.5,2.25,3,3.75,4.5] : rotationSweep ? [3] : [1,2,3];
 let angularStarts = [[0,0]];
 if (rotationSweep) {
   const sweep = [-4,-2,2,4].flatMap(rate => [[rate,0],[0,rate]]);
@@ -100,7 +103,7 @@ function bottomCorners() {
 try {
   for (const [wx,wy] of angularStarts)
   for (const velocity of rotationSweep ? [-150] : [-150,-75,0,75,150])
-  for (const gap of rotationSweep ? [3] : [1,2,3]) for (let phase=0;phase<30;phase+=5) {
+  for (const gap of gaps) for (let phase=0;phase<30;phase+=5) {
     sim.reset();
     if (sensorDelayMs) {
       const sensor = sim.cubeSensor;
@@ -148,6 +151,10 @@ try {
     const initialCorners=bottomCorners();
     const slots=[];
     let previous=sim.cubeSensor.packet;
+    if (clearanceSweep) {
+      previous.slots.forEach((axes,index) => packets.push([velocity,gap,phase,0,
+        Math.round(previous.time_s*1000),previous.taps,index,...axes,wx,wy]));
+    }
     for(let i=0;i<40;i++){
       sim.tick(1);
       recordPose(i+1);
