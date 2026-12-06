@@ -860,6 +860,18 @@ ARMS: Tuple[Tuple[str, str, str, str, Tuple[str, ...], bool], ...] = (
      "                (to_w(app_l[0], app_l[1]), _wrap(frame_yaw_rad + yaw_loc))]\n",
      "        tail = [(to_w(app_l[0], app_l[1]), _wrap(frame_yaw_rad + yaw_loc))]\n",
      ("test_rescue.RescueRecognitionAndHandoffMujoco.test_handoff_rescue_succeeds_from_held_out_quadrants_scans_and_attributes_failures",), True),
+    ("maintain.py reports setup errors as DRIFT", "maintain.py",
+     "    if chk.returncode != 1:\n",
+     "    if False:\n",
+     ("test_maintain.MaintainStateMachine.test_check_distinguishes_setup_error_drift_and_test_fail",), False),
+    ("maintain.py --heal skips artifact heal", "maintain.py",
+     "    if not heal:\n",
+     "    if True:\n",
+     ("test_maintain.MaintainStateMachine.test_heal_converges_and_second_run_is_noop",), False),
+    ("scorecard.py --check always passes", "evidence/accuracy-scorecard/scorecard.py",
+     "        up_to_date = existing == rendered\n",
+     "        up_to_date = True\n",
+     ("test_maintain.ScorecardIdempotency.test_reconcile_csv_detects_drift_and_preserves_mtime",), False),
 )
 NEUTRAL =("docstring reworded", R, '"""A simulated Vector on a table. One instance is one robot and one scene."""',
            '"""A simulated Vector on a table: one instance is one robot and one scene."""')

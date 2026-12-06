@@ -2,20 +2,21 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
+import io
 import json
 import math
+import os
 import statistics
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from simulacrum import autonomy, imu_fit, params, recording, replay, robot, wheelstand
 
 GRAVITY_MMPS2 = 9806.65
 
@@ -48,6 +49,8 @@ def _row(domain: str, metric: str, split: str, acc: float, meas: str, sim: str, 
 
 def score_straight_and_spins(v1: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Score held-out straight drive steps, high-speed spins, and unit 3 camera spins."""
+    from simulacrum import replay  # noqa: PLC0415
+
     dp = _read_csv("evidence/v1-zed-drive-spins/drive-pulses.csv")
     w_errs = [abs(float(r["phys_w_mid_mmps"]) - float(r["sim_w_mid_mmps"])) / abs(float(r["cmd_mmps"])) for r in dp]
     ss = _read_csv("evidence/v1-highspeed-spins-reversals/steady-spins.csv")
@@ -77,6 +80,8 @@ def score_straight_and_spins(v1: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def score_joints_and_imu(v1: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Score head/lift trajectories, IMU gravity fits, and calm-mode cadences."""
+    from simulacrum import imu_fit, recording, replay  # noqa: PLC0415
+
     hold_s = replay.servo_score(replay.compare(v1, replay.HOLD_SERVOS), v1)
     ol = _read_csv("evidence/v1-offdock-tof-and-joints/offdock-lift-lowers.csv")
     oh = _read_csv("evidence/v1-offdock-tof-and-joints/offdock-head-8deg.csv")
@@ -125,6 +130,8 @@ def score_tof_domains() -> List[Dict[str, Any]]:
 
 def score_dock_and_wheelstand(v1: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Score 70.7 s dock idle hold, ramp climb, native dock return, and cube BMA253."""
+    from simulacrum import autonomy, wheelstand  # noqa: PLC0415
+
     sim_idle = autonomy.make_dock_sim(start_docked=True, head_deg=0.0, lift_mm=32.0, noise_seed=0)
     x0, y0 = sim_idle.pose_mm()[:2]
     drops = 0
@@ -178,6 +185,8 @@ def score_cube_impacts() -> List[Dict[str, Any]]:
 
 def score_vector2_workshop() -> List[Dict[str, Any]]:
     """Score held-out Vector 2.0 settled lift deadband (live replay) and 100-320 mm/s spin envelope."""
+    from simulacrum import params, robot  # noqa: PLC0415
+
     ld = _read_csv("evidence/workshop-mechanisms-20261130/lift-deadband.csv")
     assert len(ld) == 16, f"expected 16 deadband trials, got {len(ld)}"
     v2 = params.values(params.load(model="vector_2"), {"settle_time_ms": 0})
@@ -205,21 +214,50 @@ def score_vector2_workshop() -> List[Dict[str, Any]]:
     ]
 
 
-def main() -> int:
-    """Compute and write the unified verified accuracy scorecard CSV."""
+def _render_csv(rows: List[Dict[str, Any]]) -> str:
+    """Serialize scorecard rows to canonical LF-terminated CSV text."""
+    assert len(rows) >= 12, "incomplete scorecard"
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return buf.getvalue()
+
+
+def reconcile_csv(out_path: Path, rendered: str, *, check: bool) -> int:
+    """Verify (--check) or idempotently write rendered CSV text to out_path."""
+    assert isinstance(rendered, str) and len(rendered) > 0, "rendered CSV must be non-empty"
+    existing = out_path.read_text(encoding="utf-8") if out_path.is_file() else None
+    if check:
+        up_to_date = existing == rendered
+        print("scorecard.csv: " + ("up to date" if up_to_date else "out of date; run scorecard.py"))
+        return 0 if up_to_date else 1
+    if existing != rendered:
+        tmp_path = out_path.with_name(f".scorecard.csv.tmp.{os.getpid()}")
+        tmp_path.write_text(rendered, encoding="utf-8")
+        os.replace(tmp_path, out_path)
+    return 0
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """Compute, verify (--check), or idempotently write the unified accuracy scorecard CSV."""
+    from simulacrum import params  # noqa: PLC0415
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Exit 1 if scorecard.csv is missing or out of date")
+    args = parser.parse_args(argv)
     v1 = params.values(params.load(model="vector_1"))
     rows = score_straight_and_spins(v1) + score_joints_and_imu(v1) + score_tof_domains() + score_dock_and_wheelstand(v1)
     rows.extend(score_cube_impacts())
     rows.extend(score_vector2_workshop())
-    assert len(rows) >= 12, "incomplete scorecard"
+    rendered = _render_csv(rows)
     out_path = HERE / "scorecard.csv"
-    with out_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    rc = reconcile_csv(out_path, rendered, check=bool(args.check))
+    if args.check:
+        return rc
     for row in rows:
         print(f"{row['domain']:22s} | {row['split']:12s} | {row['accuracy_pct']:>6s}% | {row['metric']}")
-    return 0
+    return rc
 
 
 if __name__ == "__main__":

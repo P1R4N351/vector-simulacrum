@@ -1,30 +1,25 @@
 #!/usr/bin/env bash
-# Build the reference MuJoCo 4.0.1 environment for this skill.
+# Build or self-heal the reference MuJoCo 4.0.1 environment for this skill.
 #
-#   env/setup_mujoco_401.sh [--venv DIR] [--python PY] [--borrow SITE_PACKAGES | --no-borrow]
+#   env/setup_mujoco_401.sh [--venv DIR] [--python PY] [--borrow SITE_PACKAGES | --no-borrow] [--heal]
 #
-# Creates a virtual environment (default /root/vector-mujoco-401) and installs
-# env/requirements-mujoco-401.txt with --require-hashes --no-deps. With --borrow
-# (default: $VECTOR_TRAINING_SITE, when set) the training packages are read
-# from that site-packages directory instead of installed: env/borrowed-training.json
-# pins their versions and RECORD hashes, and the link is refused if they differ.
-# The borrowed directory is read, never written; the environment it belongs to
-# is not touched. An existing environment is checked, never deleted or rebuilt:
-# if it does not pass, the script stops and says so.
-#
-# Exit: 0 ready (built now or already there and passing), 2 bad arguments,
-# 3 environment missing or not as pinned.
+# Exit: 0 ready (already passing, built, or self-healed), 2 bad arguments,
+# 3 environment missing, lock busy, or verification failed.
 set -euo pipefail
 
-readonly HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly SKILL="$(dirname "$HERE")"
-readonly REQS="$HERE/requirements-mujoco-401.txt"
-readonly BORROWED_SPEC="$HERE/borrowed-training.json"
-readonly PTH_NAME="zz-borrowed-training.pth"
-readonly EXIT_USAGE=2 EXIT_ENV=3
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL="$(dirname "$HERE")"
+REQS="$HERE/requirements-mujoco-401.txt"
+BORROWED_SPEC="$HERE/borrowed-training.json"
+PTH_NAME="zz-borrowed-training.pth"
+readonly HERE SKILL REQS BORROWED_SPEC PTH_NAME
+readonly EXIT_USAGE=2 EXIT_ENV=3 LOCK_STALE_S=1800
 VENV="/root/vector-mujoco-401"
-PY="python3.11"
+PY=""
 BORROW=""
+HEAL=0
+LOCK_DIR=""
+LOCK_HELD=0
 
 log() { printf '%s setup_mujoco_401: %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
@@ -34,10 +29,11 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     (( ++n <= 16 )) || { log "too many arguments"; exit "$EXIT_USAGE"; }
     case "$1" in
-      --venv) VENV="${2:?--venv needs a directory}"; shift 2 ;;
-      --python) PY="${2:?--python needs an interpreter}"; shift 2 ;;
-      --borrow) BORROW="${2:?--borrow needs a site-packages directory}"; shift 2 ;;
+      --venv) [[ $# -ge 2 ]] || { log "--venv needs a directory"; exit "$EXIT_USAGE"; }; VENV="$2"; shift 2 ;;
+      --python) [[ $# -ge 2 ]] || { log "--python needs an interpreter"; exit "$EXIT_USAGE"; }; PY="$2"; shift 2 ;;
+      --borrow) [[ $# -ge 2 ]] || { log "--borrow needs a directory"; exit "$EXIT_USAGE"; }; BORROW="$2"; shift 2 ;;
       --no-borrow) BORROW=""; shift ;;
+      --heal) HEAL=1; shift ;;
       *) log "unknown argument: $1"; exit "$EXIT_USAGE" ;;
     esac
   done
@@ -45,44 +41,129 @@ parse_args() {
   [[ -f "$REQS" && -f "$BORROWED_SPEC" ]] || { log "missing $REQS or $BORROWED_SPEC"; exit "$EXIT_ENV"; }
 }
 
-site_packages() {
-  "$VENV/bin/python" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])'
+resolve_python() {
+  local cands=("$PY")
+  if [[ -z "$PY" ]]; then
+    cands=(python3.11 python3.12 python3.13 python3.14 python3)
+  fi
+  local cand
+  for cand in "${cands[@]}"; do
+    [[ -n "$cand" ]] || continue
+    if command -v "$cand" >/dev/null 2>&1; then
+      if "$cand" -I -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+        PY="$cand"
+        return 0
+      fi
+    fi
+  done
+  log "no usable Python >= 3.10 interpreter found (${PY:-auto})"
+  exit "$EXIT_ENV"
 }
 
-verify() {
-  # The pin check runs from the skill directory, so it imports this skill's mujoco_pin.
+lock_is_stale() {
+  local pid="" mtime now age=0
+  [[ -f "${LOCK_DIR}/pid" ]] && pid="$(tr -dc '0-9' < "${LOCK_DIR}/pid" 2>/dev/null || true)"
+  if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
+    return 0
+  fi
+  mtime="$("$PY" -I -c 'import os,sys; print(int(os.path.getmtime(sys.argv[1])))' "$LOCK_DIR" 2>/dev/null || echo 0)"
+  now="$(date +%s)"
+  age=$((now - mtime))
+  (( age >= LOCK_STALE_S ))
+}
+
+acquire_lock() {
+  LOCK_DIR="${VENV}.lock"
+  mkdir -p "$(dirname "$VENV")"
+  local i
+  for i in $(seq 1 60); do
+    if mkdir "$LOCK_DIR" 2>/dev/null; then
+      printf '%s\n' "$$" > "${LOCK_DIR}/pid"
+      LOCK_HELD=1
+      return 0
+    fi
+    if lock_is_stale; then
+      log "reclaiming stale lock $LOCK_DIR"
+      rm -rf "$LOCK_DIR" 2>/dev/null || true
+      continue
+    fi
+    sleep 0.5
+  done
+  log "lock busy: $LOCK_DIR"
+  exit "$EXIT_ENV"
+}
+
+release_lock() {
+  if [[ "$LOCK_HELD" -eq 1 && -n "$LOCK_DIR" ]]; then
+    rm -rf "$LOCK_DIR" 2>/dev/null || true
+    LOCK_HELD=0
+  fi
+}
+
+site_packages() {
+  "$1/bin/python" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])'
+}
+
+verify_venv() {
+  local target="$1"
+  [[ -x "$target/bin/python" ]] || return 1
   local args=()
   [[ -n "$BORROW" ]] && args=(--borrowed "$BORROWED_SPEC")
-  (cd "$SKILL" && "$VENV/bin/python" -m simulacrum.mujoco_pin "${args[@]}")
+  (cd "$SKILL" && "$target/bin/python" -m simulacrum.mujoco_pin "${args[@]}")
 }
 
-build() {
-  command -v "$PY" >/dev/null || { log "no interpreter $PY"; exit "$EXIT_ENV"; }
-  log "creating $VENV with $("$PY" -V 2>&1)"
-  "$PY" -m venv "$VENV"
-  # The borrowed .pth is written only after this install: with it in place pip would see the
-  # borrowed packages, decide mujoco-core is already installed and skip it (measured 2026-11-22).
-  "$VENV/bin/python" -m pip install -q --disable-pip-version-check --require-hashes --no-deps -r "$REQS"
+build_into() {
+  local target="$1"
+  log "creating $target with $("$PY" -V 2>&1)"
+  rm -rf "$target"
+  "$PY" -m venv "$target"
+  # Write borrowed .pth after pinned install so pip installs mujoco-core into target first.
+  "$target/bin/python" -m pip install -q --disable-pip-version-check --require-hashes --no-deps -r "$REQS"
   if [[ -n "$BORROW" ]]; then
     [[ -d "$BORROW" ]] || { log "no such directory to borrow from: $BORROW"; exit "$EXIT_ENV"; }
-    printf '%s\n' "$BORROW" > "$(site_packages)/$PTH_NAME"
+    printf '%s\n' "$BORROW" > "$(site_packages "$target")/$PTH_NAME"
     log "training packages read from $BORROW (checked against $BORROWED_SPEC)"
   fi
 }
 
+heal_venv() {
+  local stage="${VENV}.stage.$$"
+  local backup="${VENV}.broken.$$"
+  log "self-healing broken $VENV via $stage"
+  if ! build_into "$stage" || ! verify_venv "$stage"; then
+    rm -rf "$stage"
+    log "self-heal build/verify failed for $VENV"
+    exit "$EXIT_ENV"
+  fi
+  rm -rf "$backup"
+  if [[ -e "$VENV" ]]; then
+    mv "$VENV" "$backup"
+  fi
+  mv "$stage" "$VENV"
+  rm -rf "$backup"
+  log "self-healed: $VENV"
+}
+
 main() {
   parse_args "$@"
+  resolve_python
+  acquire_lock
+  trap release_lock EXIT
   if [[ -e "$VENV" ]]; then
-    log "$VENV exists; checking it, not rebuilding"
-  else
-    build
+    if verify_venv "$VENV"; then
+      log "ready: $VENV"
+      return 0
+    fi
+    if [[ "$HEAL" -eq 1 ]]; then
+      heal_venv
+      return 0
+    fi
+    log "$VENV does not match the pin; re-run with --heal or move it aside"
+    exit "$EXIT_ENV"
   fi
-  if verify; then
-    log "ready: $VENV"
-    return 0
-  fi
-  log "$VENV does not match the pin; move it aside and run again"
-  exit "$EXIT_ENV"
+  build_into "$VENV"
+  verify_venv "$VENV" || { log "$VENV failed verification after build"; exit "$EXIT_ENV"; }
+  log "ready: $VENV"
 }
 
 main "$@"
