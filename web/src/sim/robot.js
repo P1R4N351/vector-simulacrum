@@ -19,7 +19,7 @@ import { CubeSensor } from "./cube_sensor.js";
 import { Hazards } from "./hazards.js";
 import { CHANNELS, ImuFilter } from "./imu_filter.js";
 import { ProxSensor } from "./prox.js";
-import { RescueController } from "./rescue.js";
+import { RescueController, recognizeDistress } from "./rescue.js";
 import { WireMotorEncoders } from "./wire_body.js";
 import { SysconFirmware } from "./syscon_firmware.js";
 import { assert, clamp, makeGauss, profileStep, pyRound, toward } from "./util.js";
@@ -1375,9 +1375,51 @@ export class VectorSim {
     return true;
   }
 
+  recognizeDistress(spec = null) {
+    return this._rescue ? recognizeDistress(this, spec) : null;
+  }
+
+  placeRescuePoses(opts = {}) {
+    if (!this._rescue || this._action !== null) return false;
+    this._rescueCtrl = null;
+    this._rescue.placePoses(opts);
+    this.startDocked = false;
+    assert(this.data.time === 0, "rescue pose time must be 0");
+    this._resetImuFilter();
+    this._yawPrev = this._yawTotal = this._yaw();
+    this._dockTravelMm = [0, 0];
+    this._odomYawOffset = 0;
+    this._odomOffsetMm = [0, 0];
+    const lift0 = this.data.qpos[this._q.lift];
+    this._acceptedHeadTarget = this._headTarget = this._headCmd = 0;
+    this._liftTarget = this._liftCmd = this._liftServoCmd = lift0;
+    this._liftErrorSum = 0;
+    this._servoRate = [0, 0];
+    for (const slot of this._delay) {
+      slot[2] = 0;
+      slot[3] = lift0;
+      slot[4] = null;
+    }
+    const travel = this._treadTravelMm();
+    for (let i = 0; i < 2; i++) {
+      this._encoders[i].update(travel[i]);
+      this._encoders[i].counts = 0;
+      this._encoders[i].speedMmps = 0;
+    }
+    this._publishState();
+    return true;
+  }
+
   rescuePatient(mode = "auto") {
     if (!this._rescue || !this.hasControl || this._action !== null) return this._refuse();
     const ctx = this._rescue.startRescue({ mode });
+    if (ctx === null) return this._refuse();
+    return this._startAutonomy(ctx);
+  }
+
+  handoffRescue(scanIfNeeded = true) {
+    if (!this._rescue || !this.hasControl || this._action !== null) return this._refuse();
+    const ctx = this._rescue.startHandoff({ scanIfNeeded: Boolean(scanIfNeeded), spec: this.cameraSpec });
     if (ctx === null) return this._refuse();
     return this._startAutonomy(ctx);
   }
