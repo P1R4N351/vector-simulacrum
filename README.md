@@ -2561,8 +2561,16 @@ python3 contrib/kit/record.py --unit-handle <handle>-1 \
     --phases rest,headlift,spins,straights,actions
 ```
 
-Contributed recordings and metadata land under CC BY 4.0 by default. The
+Contributed recordings and metadata land under CC BY-NC-SA 4.0 by default. The
 tracker of contributed units is [`contrib/UNITS.md`](contrib/UNITS.md).
+
+## Licence
+
+Code: [PolyForm Noncommercial 1.0.0](LICENSE). Documentation and recorded data: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+You may use, change and share this for any noncommercial purpose. You may not sell it or use it commercially.
+The cube mark images in `web/src/game/cube-marks/wireos/` stay under the GNU GPL v3.0; see `web/NOTICE`.
+
+Versions published before 2026-12-26 were released under the Mozilla Public License 2.0 (code) and CC BY 4.0 (documentation), and copies of them keep that licence.
 
 ## Sources read
 

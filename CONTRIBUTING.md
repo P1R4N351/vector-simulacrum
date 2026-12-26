@@ -12,8 +12,8 @@ the same recorder scripts this project uses, with a short metadata file.
 A `contrib/kit/` command runs the recorder, applies the privacy scrub, and
 produces a folder you add to your fork and open a pull request with.
 
-- Code and scripts are MPL-2.0 (see LICENSE).
-- Contributed robot recordings and metadata land under CC BY 4.0 by default;
+- Code and scripts are under PolyForm Noncommercial 1.0.0 (see LICENSE).
+- Contributed robot recordings and metadata land under CC BY-NC-SA 4.0 by default;
   the licence line in the pull request records your choice.
 
 ## When not to contribute from this kit
@@ -26,7 +26,7 @@ Skip the kit and open an issue instead when:
   not carry. The recorder scripts referenced below do not stream frames
   for that reason, but a future scope might; read the kit's README before
   recording the camera.
-- You are not the owner of the robot and cannot grant a CC BY 4.0 licence
+- You are not the owner of the robot and cannot grant a CC BY-NC-SA 4.0 licence
   on recordings from it.
 
 ## The submission folder
@@ -58,7 +58,7 @@ Every submission must have:
 - `firmware_version`: the string your Vector reports (for example `1.9.0`)
 - `body_modifications`: free text (`stock`, or what is different)
 - `recorded_at`: ISO date, the day you ran the recorder
-- `licence`: `CC BY 4.0` (default) or another SPDX identifier
+- `licence`: `CC BY-NC-SA 4.0` (default) or another SPDX identifier
 - `sign_off`: `I release this data under <licence>.`
 
 Optional:

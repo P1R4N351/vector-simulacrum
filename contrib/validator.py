@@ -30,10 +30,10 @@ REQUIRED_META = {"hardware_generation", "firmware_version", "body_modifications"
 OPTIONAL_META = {"contributor", "surface", "room_temperature_c", "notes"}
 ALLOWED_META = REQUIRED_META | OPTIONAL_META
 ALLOWED_HARDWARE = {"1.0", "2.0"}
-ALLOWED_LICENCES = {"CC BY 4.0", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"}
+ALLOWED_LICENCES = {"CC BY-NC-SA 4.0", "CC-BY-NC-SA-4.0", "CC BY 4.0", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"}
 
 # Sign-off must mention the licence; the exact form is tolerant.
-SIGN_OFF_RX = re.compile(r"I (release|hereby release) this data under (CC[ -]BY[ -]?4\.0|CC0[ -]1\.0|CC[ -]BY[ -]SA[ -]?4\.0)\.?", re.I)
+SIGN_OFF_RX = re.compile(r"I (release|hereby release) this data under (CC[ -]BY[ -]NC[ -]SA[ -]?4\.0|CC[ -]BY[ -]?4\.0|CC0[ -]1\.0|CC[ -]BY[ -]SA[ -]?4\.0)\.?", re.I)
 
 # Patterns the privacy scrub would reduce. If any match remains, the submission failed the scrub.
 LEAK_PATTERNS = (

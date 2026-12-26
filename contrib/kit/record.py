@@ -111,8 +111,8 @@ def collect_metadata(unit_dir: Path, args) -> None:
     mods = prompt("body_modifications (or 'stock')", "stock")
     contributor = prompt("contributor (your name or handle; blank to skip)")
     surface = prompt("surface (e.g. laminate)", "")
-    write_metadata(unit_dir, hardware, firmware, mods, "CC BY 4.0",
-                   "I release this data under CC BY 4.0.", contributor, surface)
+    write_metadata(unit_dir, hardware, firmware, mods, "CC BY-NC-SA 4.0",
+                   "I release this data under CC BY-NC-SA 4.0.", contributor, surface)
     print(f"wrote {unit_dir.relative_to(ROOT)}/metadata.yaml")
 
 

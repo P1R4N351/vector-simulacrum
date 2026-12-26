@@ -14,7 +14,7 @@
 ### Data licence
 
 I release the robot recordings and metadata in this pull request under
-**CC BY 4.0** (or another SPDX identifier I set in `metadata.yaml`).
+**CC BY-NC-SA 4.0** (or another SPDX identifier I set in `metadata.yaml`).
 
 <!-- Delete the "Contributed Vector data" block if this pull request does
      not add data under contrib/units/. -->

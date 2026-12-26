@@ -48,6 +48,7 @@ body:
     attributes:
       label: Licence for anything you paste in
       options:
+        - "CC BY-NC-SA 4.0"
         - "CC BY 4.0"
         - "CC0 1.0"
       default: 0

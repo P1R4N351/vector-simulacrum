@@ -1,8 +1,8 @@
 Vector simulacrum, browser front end
 Copyright (c) 2026 PiSCES - The Piranesi-Satraj Composite Expert System.
 
-Code in this directory is licensed under the Mozilla Public License 2.0, and
-its documents under CC BY 4.0, as the rest of this repository.
+Code in this directory is licensed under the PolyForm Noncommercial License
+1.0.0, and its documents under CC BY-NC-SA 4.0, as the rest of this repository.
 
 Structure after the MicroDuck simulator by Pollen Robotics
 (https://huggingface.co/spaces/pollen-robotics/microduck-simulator, Apache-2.0).

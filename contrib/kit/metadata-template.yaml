@@ -15,11 +15,11 @@ body_modifications: "stock"
 # The day you made the recordings, ISO (YYYY-MM-DD).
 recorded_at: ""
 
-# One of "CC BY 4.0" (recommended) or another SPDX identifier.
-licence: "CC BY 4.0"
+# One of "CC BY-NC-SA 4.0" (recommended) or another SPDX identifier.
+licence: "CC BY-NC-SA 4.0"
 
 # The sign-off reads back the licence choice above. Fill it in literally.
-sign_off: "I release this data under CC BY 4.0."
+sign_off: "I release this data under CC BY-NC-SA 4.0."
 
 # Everything below is optional.
 # Your name or GitHub handle, if you would like a credit. Leave blank to skip.
